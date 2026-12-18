@@ -1,11 +1,14 @@
 "use client";
 
-import { RANKS } from "@/lib/game/config";
 import { computeGame, diffGame, indexCompletions, type GameState } from "@/lib/game/engine";
-import { CHECKIN_KEY, FREEZE_KEY, type Completion, type CompletionValue, type Mission } from "@/lib/game/types";
+import { CHECKIN_KEY, FREEZE_KEY, HUNT_KEY, TRIAL_KEY, type Completion, type CompletionValue, type Mission } from "@/lib/game/types";
 import { playFx } from "@/lib/feedback/fx";
+import { unlocksAt } from "@/lib/game/unlocks";
 import { pushNotice, showLevelUp } from "@/lib/feedback/notices";
+import { VOICE } from "@/lib/rank/voice";
 import { asDayKey, madridDay, type DayKey } from "@/lib/time/madrid";
+import { cachedRecordHits } from "@/lib/training/logic";
+import { getLogs } from "@/lib/training/store";
 import { getState, setCompletion } from "./game-store";
 
 function gameWith(extra: Completion | null): GameState | null {
@@ -22,6 +25,7 @@ function gameWith(extra: Completion | null): GameState | null {
     completions: indexCompletions(list),
     start: start <= today ? start : today,
     today,
+    recordHits: cachedRecordHits(getLogs().sets, s.plan),
   });
 }
 
@@ -39,10 +43,17 @@ export async function recordMission(
   if (!before || !after) return;
 
   const delta = diffGame(before, after);
-  if (delta.levelUp) {
+  if (delta.rankUp) {
+    // La ceremonia la muestra AscensionWatcher (también cubre récords y cambios de día).
     playFx("levelup");
-    const rank = delta.rankUp ? RANKS.find((r) => r.id === delta.rankUp) : null;
-    showLevelUp({ level: delta.levelUp, rank: rank ? `${rank.id} · ${rank.title}` : null });
+  } else if (delta.levelUp) {
+    playFx("levelup");
+    showLevelUp({ level: delta.levelUp, rank: null, line: VOICE[after.rank].levelUp });
+    const unlocked = [];
+    for (let l = before.level + 1; l <= delta.levelUp; l++) unlocked.push(...unlocksAt(l));
+    if (unlocked.length > 0) {
+      pushNotice({ tone: "ether", title: "Desbloqueado", body: `${unlocked.join(" · ")}. Míralo en Personaje.` }, 5000);
+    }
   } else if (delta.becamePerfect) {
     playFx("perfect");
   } else {
@@ -50,10 +61,10 @@ export async function recordMission(
   }
 
   if (delta.becamePerfect) {
-    pushNotice({ tone: "ether", title: "Día perfecto", body: `Bonus de día completo · +${after.today.boostXp} XP` }, 3400);
+    pushNotice({ tone: "ether", title: VOICE[after.rank].perfect, body: `Bonus de día perfecto · +${after.today.boostXp} XP` }, 3400);
   }
   if (delta.xp > 0) {
-    pushNotice({ tone: "arc", title: "Misión completada", body: `${mission.title} · +${delta.xp} XP` });
+    pushNotice({ tone: "arc", title: VOICE[after.rank].complete, body: `${mission.title} · +${delta.xp} XP` });
   } else if (delta.xp < 0) {
     pushNotice({ tone: "bad", title: "Misión desmarcada", body: `${mission.title} · ${delta.xp} XP` });
   } else if (done) {
@@ -69,7 +80,7 @@ export async function ensureCheckin(today: DayKey): Promise<void> {
   await setCompletion(today, CHECKIN_KEY, true);
   const after = gameWith(null);
   if (after) {
-    pushNotice({ tone: "arc", title: "Has vuelto", body: `Recompensa diaria · +${after.today.checkinXp} XP` }, 3000);
+    pushNotice({ tone: "arc", title: VOICE[after.rank].checkin, body: `Recompensa diaria · +${after.today.checkinXp} XP` }, 3000);
   }
 }
 
@@ -81,4 +92,18 @@ export async function activateFreezer(day: DayKey): Promise<void> {
 
 export async function cancelFreezer(day: DayKey): Promise<void> {
   await setCompletion(day, FREEZE_KEY, false);
+}
+
+/** Acepta la prueba de ascenso: empieza hoy y dura 7 días. */
+export async function startTrial(day: DayKey): Promise<void> {
+  await setCompletion(day, TRIAL_KEY, true);
+  playFx("record");
+  pushNotice({ tone: "ether", title: "Prueba de ascenso", body: "Ha comenzado. 7 días sin fallar." }, 3600);
+}
+
+/** Activa el Día de caza (XP base ×2 hoy). */
+export async function activateHunt(day: DayKey): Promise<void> {
+  await setCompletion(day, HUNT_KEY, true);
+  playFx("perfect");
+  pushNotice({ tone: "ether", title: "Día de caza", body: "Hoy tu XP base vale el doble. Ve a por el día perfecto." }, 3600);
 }

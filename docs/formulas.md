@@ -95,3 +95,105 @@ Nv 2 = 100 · Nv 10 = 4.500 · Nv 20 = 19.000 · Nv 30 = 43.500 · Nv 40 = 78.00
 - Entrenar de más no da XP extra. Solo suma lo programado; en descarga, las sesiones son opcionales y valen lo mismo que una normal.
 - El congelador por enfermedad o lesión protege la racha sin entrenar.
 - Las flexiones diarias son "sin llegar al fallo". Si coinciden con un día de torso pesado, puedes bajar el objetivo en Ajustes.
+
+## Personaje (Fase 3)
+
+Código: `src/lib/game/character.ts` y `src/lib/game/unlocks.ts`, con tests.
+
+### Estadísticas
+- Cada misión completada reparte su **XP base** (sin multiplicadores) entre sus estadísticas:
+  - Gimnasio y running → Fuerza (los tests, también Confianza).
+  - Postura, movilidad, flexiones, agua y descanso → Disciplina.
+  - Lectura → Sabiduría y Concentración.
+  - Sueño → Concentración y Disciplina.
+- **Confianza** suma además:
+  - +10 por cada día perfecto;
+  - +15 por cada récord (peso máximo, 1RM estimado o reps con un peso).
+- Los días de baja no suman.
+- Cada estadística se multiplica por un peso para que todas suban a un ritmo parecido:
+
+  | Estadística | Peso |
+  |---|---|
+  | Fuerza | 0,8 |
+  | Disciplina | 1 |
+  | Sabiduría | 7,5 |
+  | Concentración | 3,4 |
+  | Confianza | 5,5 |
+
+  Calibrado con la simulación del test: con el plan al 100 % todas acaban entre el nivel 30 y el 40 en junio. Al 70 % quedan claramente por debajo.
+- **Nivel de una estadística:** puntos para el nivel L = 15 · L · (L − 1).
+- **Radar:** la línea discontinua marca cómo estabas hace 30 días.
+
+### Desbloqueos por nivel
+- **Títulos** (niveles 1, 4, 8, 12, 16, 21, 26, 31, 36, 40, 50): Despertado → Monarca.
+- **Temas** (niveles 1, 6, 14, 24, 34, 45): Arco, Éter, Jade, Carmesí, Oro, Sombra.
+- Si bajas de nivel por penalización, puedes quedarte por debajo de un título o tema elegido. En ese caso se usa el de por defecto hasta que lo recuperes.
+
+### Insignias
+Las insignias son logros por hechos:
+- primer día, entreno y carrera;
+- rachas de 7, 30 y 100 días;
+- semana perfecta;
+- 1 y 25 récords;
+- 500 series;
+- 20 carreras registradas;
+- 30 días de lectura y 30 de agua;
+- test de 5 o 10 km.
+
+## Rangos: pruebas de ascenso y habilidades (Fase 3b)
+
+El nivel solo te da **derecho a intentar** el siguiente rango (D 10, C 20, B 30, A 40, S 50).
+Para conquistarlo hay que aceptar la **prueba de ascenso** (botón en Hoy) y superarla:
+
+| Rango | Cada día de los 7 | Además |
+|---|---|---|
+| D | cumplido (racha) | — |
+| C | cumplido | 5 perfectos, 1 récord |
+| B | perfecto | 1 récord en un ejercicio básico |
+| A | perfecto | 2 récords y la tirada larga (o un test) |
+| S | perfecto | 3 récords (uno básico) y la tirada larga |
+
+- Los 7 días son los primeros 7 días **no** de baja desde que la aceptas (hoy incluido).
+- Un día cerrado que no cumple rompe la prueba. Se puede reintentar al día siguiente.
+- "Segundo aliento" **no** salva un día de prueba.
+- La prueba se supera el 7.º día en cuanto se cumple todo (no hace falta esperar a medianoche).
+
+Habilidades (se activan el día siguiente a conquistar el rango y se acumulan):
+
+| Rango | Habilidad | Efecto |
+|---|---|---|
+| D | Segundo aliento | 1 vez/semana ISO, un día cerrado con la principal hecha y ≥70 % cuenta como cumplido |
+| C | Día de caza | 1 vez/semana, XP base ×2 ese día (se activa en Hoy) |
+| B | Escudo | penalización ×0,5 |
+| A | Dominio | bonus de día perfecto +75 % (en vez de +50 %) |
+| S | Monarca | multiplicador de racha mínimo ×1,2 |
+
+Cuenta atrás de la cabecera: XP que falta para el nivel del siguiente rango ÷ XP neto medio de los últimos 14 días cerrados.
+
+Simulación (6 meses, aceptando cada prueba en cuanto se puede y caza los miércoles):
+
+| Cumplimiento | Nivel | Rango conquistado |
+|---|---|---|
+| 100 % | 47 | A |
+| 90 % | 39 | B |
+| 70 % | 36 | B |
+
+S no es alcanzable en los 6 meses del plan: es el objetivo de después.
+
+## Insignias por niveles
+
+| Insignia | Bronce | Plata | Oro | Maestro |
+|---|---|---|---|---|
+| Racha (mejor) | 14 | 30 | 60 | 150 días |
+| Días perfectos | 10 | 30 | 75 | 150 |
+| Récords | 20 | 60 | 120 | 180 |
+| Volumen (Σ kg×reps) | 50 t | 125 t | 250 t | 375 t |
+| Kilómetros | 50 | 150 | 300 | 450 |
+| Páginas leídas | 300 | 750 | 1300 | 1800 |
+| Flexiones | 1000 | 2500 | 4500 | 5500 |
+| Agua (días) | 30 | 60 | 120 | 180 |
+| Dormir a tu hora (días) | 30 | 60 | 120 | 180 |
+| Tests de carrera | test 5 km | 5 km < 27′ | 10 km < 55′ | 10 km < 50′ |
+
+Calibradas con la simulación: con 6 meses perfectos se llega a Maestro en casi todas
+(1880 páginas, 5640 flexiones, ~387 t, ~476 km, 174 récords); con un 90 % se queda en Oro/Plata.

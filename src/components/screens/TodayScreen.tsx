@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { StatusHeader } from "@/components/hud/StatusHeader";
+import { useDisplayRank } from "@/lib/rank/display";
+import { VOICE } from "@/lib/rank/voice";
+import { AscensionPanel, HuntCard } from "@/components/rank/AscensionPanel";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
 import { Icon } from "@/components/ui/Icon";
@@ -20,6 +23,7 @@ export function TodayScreen() {
   const startDay = useStore((s) => s.profile?.startDay);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [confirmSick, setConfirmSick] = useState(false);
+  const shownRank = useDisplayRank(game?.rank ?? "E");
 
   const today = game?.today.day;
   useEffect(() => {
@@ -43,6 +47,12 @@ export function TodayScreen() {
   return (
     <>
       <StatusHeader game={game} />
+      <p className="mt-1 text-[13px] leading-snug text-dim">
+        <span className="font-display text-[10px] tracking-[0.14em] text-arc">[SISTEMA] </span>
+        {VOICE[shownRank].greeting}
+      </p>
+      <AscensionPanel game={game} />
+      <HuntCard game={game} />
 
       <section className="mt-4" aria-labelledby="dia">
         <div className="flex items-end justify-between gap-3">
@@ -104,7 +114,8 @@ export function TodayScreen() {
             key={s.mission.key}
             status={s}
             streak={missionStreak(game.days, s.mission.key)}
-            multiplier={t.multiplier}
+            multiplier={t.multiplier * t.huntFactor}
+            rank={shownRank}
             disabled={t.frozen}
             onOpen={() => setOpenKey(s.mission.key)}
             onToggle={() => {

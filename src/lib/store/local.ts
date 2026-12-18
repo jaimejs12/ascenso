@@ -6,6 +6,9 @@ import type { Completion, Habit } from "@/lib/game/types";
 export interface Profile {
   startDay: string;
   displayName: string;
+  /** Fase 3: título y tema elegidos (null = por defecto). */
+  title?: string | null;
+  theme?: string | null;
 }
 
 interface AscensoDB extends DBSchema {

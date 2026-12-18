@@ -33,13 +33,14 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.08) {
+function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.08, glide = 1) {
   const a = audio();
   if (!a) return;
   const osc = a.createOscillator();
   const g = a.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, a.currentTime + start);
+  if (glide !== 1) osc.frequency.exponentialRampToValueAtTime(freq * glide, a.currentTime + start + dur);
   g.gain.setValueAtTime(0, a.currentTime + start);
   g.gain.linearRampToValueAtTime(gain, a.currentTime + start + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + start + dur);
@@ -66,11 +67,65 @@ const PATTERNS: Record<FxKind, { notes: Array<[number, number, number]>; vibrate
   },
 };
 
+/**
+ * Timbre por tema: misma melodía, distinto instrumento. Brasa grave y áspera,
+ * Escarcha aguda y cristalina, Tormenta con chasquido eléctrico, Sombra grave
+ * y descendente, Monarca brillante con quinta añadida.
+ */
+interface Voice {
+  type: OscillatorType;
+  pitch: number;
+  glide: number;
+  gain: number;
+  /** Nota extra a este intervalo (p. ej. 1.5 = quinta). */
+  harmony?: number;
+  /** Chasquido inicial (ruido simulado con onda cuadrada muy corta). */
+  crack?: boolean;
+}
+
+const VOICES: Record<string, Voice> = {
+  arco: { type: "sine", pitch: 1, glide: 1, gain: 0.08 },
+  brasa: { type: "sawtooth", pitch: 0.75, glide: 1.03, gain: 0.04 },
+  escarcha: { type: "sine", pitch: 2, glide: 1, gain: 0.06, harmony: 2.01 },
+  tormenta: { type: "square", pitch: 1, glide: 0.97, gain: 0.035, crack: true },
+  sombra: { type: "triangle", pitch: 0.5, glide: 0.92, gain: 0.1 },
+  monarca: { type: "triangle", pitch: 1, glide: 1, gain: 0.07, harmony: 1.5 },
+};
+
+let voice: Voice = VOICES.arco;
+/** 0 = E … 5 = S. En E todo suena seco y barato; en A/S, con un grave debajo. */
+let rankLevel = 0;
+
+export function setFxRank(rank: string) {
+  rankLevel = Math.max(0, ["E", "D", "C", "B", "A", "S"].indexOf(rank));
+}
+
+/** Lo llama ThemeApplier al cambiar de tema. */
+export function setFxTheme(theme: string) {
+  voice = VOICES[theme] ?? VOICES.arco;
+}
+
 export function playFx(kind: FxKind, prefs: FxPrefs = loadFxPrefs()) {
   const p = PATTERNS[kind];
   if (prefs.sound) {
     try {
-      for (const [f, s, d] of p.notes) tone(f, s, d, kind === "levelup" ? "triangle" : "sine");
+      if (rankLevel === 0) {
+        // Rango E: un pitido seco, sin melodía.
+        const [f] = p.notes[p.notes.length - 1];
+        tone(f * 0.5, 0, 0.07, "square", 0.025);
+      } else {
+        const v = voice;
+        const type = v === VOICES.arco && kind === "levelup" ? "triangle" : v.type;
+        if (v.crack && kind !== "undo") tone(3200, 0, 0.04, "square", 0.03, 0.2);
+        // En D solo la primera mitad de la melodía.
+        const notes = rankLevel === 1 ? p.notes.slice(0, Math.ceil(p.notes.length / 2)) : p.notes;
+        for (const [f, s, d] of notes) {
+          tone(f * v.pitch, s, d, type, v.gain, v.glide);
+          if (v.harmony) tone(f * v.pitch * v.harmony, s, d, "sine", v.gain * 0.4);
+          // A/S: un grave que da peso.
+          if (rankLevel >= 4) tone(f * v.pitch * 0.25, s, d * 1.6, "sine", v.gain * 1.2);
+        }
+      }
     } catch {
       /* sin audio */
     }

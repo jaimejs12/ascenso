@@ -4,6 +4,10 @@ import { useEffect } from "react";
 import { SystemLayer } from "@/components/feedback/SystemLayer";
 import { BottomNav } from "@/components/nav/BottomNav";
 import { RestTimerBar } from "@/components/training/RestTimerBar";
+import { ThemeApplier } from "@/components/character/ThemeApplier";
+import { ThemeFx } from "@/components/character/ThemeFx";
+import { AscensionWatcher } from "@/components/rank/AscensionWatcher";
+import { DemoBadge } from "@/components/dev/DemoBadge";
 import { Icon } from "@/components/ui/Icon";
 import { initStore, useStore } from "@/lib/store/game-store";
 
@@ -33,7 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
-      {status === "ready" && children}
+      {status === "ready" && <ThemeFx />}
+      {status === "ready" && <div className="relative z-[1]">{children}</div>}
 
       {(!online || pending > 0) && status === "ready" && (
         <p className="fixed bottom-[calc(env(safe-area-inset-bottom)+72px)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-deep/95 px-3 py-1 text-xs text-dim">
@@ -43,6 +48,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {status === "ready" && <RestTimerBar />}
+      {status === "ready" && <ThemeApplier />}
+      {status === "ready" && <AscensionWatcher />}
+      {status === "ready" && <DemoBadge />}
       <SystemLayer />
       <BottomNav />
     </div>

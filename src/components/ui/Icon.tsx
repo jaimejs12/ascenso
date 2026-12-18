@@ -3,6 +3,7 @@ import type { SVGProps } from "react";
 export type IconName =
   | "barbell"
   | "drop"
+  | "user"
   | "chart"
   | "timer"
   | "trophy"
@@ -20,7 +21,8 @@ export type IconName =
   | "calendar"
   | "settings"
   | "spark"
-  | "cloud-off";
+  | "cloud-off"
+  | "lock";
 
 const PATHS: Record<IconName, string> = {
   barbell: "M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12",
@@ -30,6 +32,7 @@ const PATHS: Record<IconName, string> = {
   stretch: "M12 4a1.5 1.5 0 1 0 0 .01M4 9l8 2 8-2M12 11v4l-4 6M12 15l4 6",
   book: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15ZM4 20.5A2.5 2.5 0 0 0 6.5 23H20",
   pushup: "M4 18h16M6 14l6-3 6 1M18 12v6M6 14v4M7 10a1.5 1.5 0 1 0 0 .01",
+  user: "M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7l7-4ZM12 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 17c1-2 2.5-3 4-3s3 1 4 3",
   chart: "M4 20V4M4 20h16M8 16l4-5 3 3 5-7",
   timer: "M12 8v5l3 2M9 2h6M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   trophy: "M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3M12 13v4M8 21h8M9 17h6",
@@ -43,6 +46,7 @@ const PATHS: Record<IconName, string> = {
   settings:
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM19 12l2-1-1-3-2.2.3-1.3-1.3L16.8 5l-3-1-1 2h-1.6l-1-2-3 1 .3 2.2L6.2 8.5 4 8.2l-1 3 2 1v1.6l-2 1 1 3 2.2-.3 1.3 1.3-.3 2.2 3 1 1-2h1.6l1 2 3-1-.3-2.2 1.3-1.3 2.2.3 1-3-2-1Z",
   spark: "M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3Z",
+  lock: "M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 15v2",
   "cloud-off": "M3 3l18 18M8 8a5 5 0 0 0-1 0 4 4 0 0 0 0 8h10M17.5 16A3.5 3.5 0 0 0 18 9a6 6 0 0 0-7-3",
 };
 

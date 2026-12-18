@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_HABITS, missingDefaultHabits, withDefaultHabits } from "@/lib/game/defaults";
+import { applyDemoClock } from "@/lib/dev/load-demo";
 import { LOCAL_MODE } from "@/lib/local-mode";
 import type { Completion, CompletionValue, Habit } from "@/lib/game/types";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
@@ -84,6 +85,7 @@ export function enterPreview(patch: Partial<StoreState>): void {
 /** Carga lo local (instantáneo, también offline) y luego sincroniza. */
 export function initStore(): Promise<void> {
   initPromise ??= (async () => {
+    applyDemoClock();
     try {
       void initLogs();
       onLogsChanged(() => void sync());
@@ -211,8 +213,16 @@ async function doSync(): Promise<void> {
     if (habitsRes.error) throw habitsRes.error;
     if (compsRes.error) throw compsRes.error;
 
+    // Preferencias aparte: si la columna aún no existe en la BD, no rompe la sincronización.
+    const prefsRes = await sb.from("profiles").select("title, theme").maybeSingle();
+    const prefs = prefsRes.error ? null : (prefsRes.data as { title: string | null; theme: string | null } | null);
     const profile: Profile | null = profileRow
-      ? { startDay: profileRow.start_day as string, displayName: profileRow.display_name as string }
+      ? {
+          startDay: profileRow.start_day as string,
+          displayName: profileRow.display_name as string,
+          title: prefs?.title ?? state.profile?.title ?? null,
+          theme: prefs?.theme ?? state.profile?.theme ?? null,
+        }
       : null;
     let habits = (habitsRes.data ?? []).map(habitFromRow);
     const missing = missingDefaultHabits(habits);
@@ -284,6 +294,18 @@ export async function signOut(): Promise<void> {
   // Recarga completa a propósito: vacía el estado en memoria del store.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/login";
+}
+
+/** Guarda título y tema (local al instante; en Supabase si hay sesión). */
+export async function saveProfilePrefs(patch: { title?: string; theme?: string }): Promise<void> {
+  if (!state.profile) return;
+  const profile = { ...state.profile, ...patch };
+  set({ profile });
+  if (previewMode) return;
+  await kvSet("profile", profile);
+  if (LOCAL_MODE || !state.userId) return;
+  const { error } = await supabaseBrowser().from("profiles").update(patch).eq("user_id", state.userId);
+  if (error) console.warn("[prefs]", error.message);
 }
 
 export function startDay(): DayKey {

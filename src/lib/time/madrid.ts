@@ -28,9 +28,17 @@ export function asDayKey(value: string): DayKey {
   return value as DayKey;
 }
 
-/** Día de Madrid al que pertenece un instante. */
-export function madridDay(instant: Date = new Date()): DayKey {
-  return madridFormatter.format(instant) as DayKey;
+let clockOverride: DayKey | null = null;
+
+/** Solo para pruebas en local (datos de demostración): fija qué día es "hoy". */
+export function setClockOverride(day: DayKey | null): void {
+  clockOverride = day;
+}
+
+/** Día de Madrid al que pertenece un instante (sin argumento: hoy). */
+export function madridDay(instant?: Date): DayKey {
+  if (!instant && clockOverride) return clockOverride;
+  return madridFormatter.format(instant ?? new Date()) as DayKey;
 }
 
 /** Hora local de Madrid "HH:MM" de un instante. */

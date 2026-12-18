@@ -243,3 +243,58 @@ export function runsWithPace(runs: readonly RunLog[]): Array<RunLog & { pace: nu
     .filter((r): r is RunLog & { pace: number } => r.pace !== null)
     .sort((a, b) => (a.day < b.day ? -1 : 1));
 }
+
+/**
+ * Series del historial que fueron récord en su momento (en orden). Misma regla
+ * que detectRecords, pero en una pasada por ejercicio (se llama a menudo).
+ */
+export function recordSets(logs: readonly SetLog[]): SetLog[] {
+  const byEx = new Map<string, SetLog[]>();
+  for (const s of logs) {
+    if (!s.exerciseId || !live(s) || s.weightKg == null) continue;
+    byEx.set(s.exerciseId, [...(byEx.get(s.exerciseId) ?? []), s]);
+  }
+  const out: SetLog[] = [];
+  for (const sets of byEx.values()) {
+    sets.sort((a, b) => (a.day === b.day ? a.setIndex - b.setIndex : a.day < b.day ? -1 : 1));
+    let maxW = -1;
+    let maxEst = 0;
+    const repsAt = new Map<number, number>(); // peso → máx. reps con ese peso
+    sets.forEach((s, i) => {
+      const w = s.weightKg ?? 0;
+      const reps = s.reps ?? 0;
+      const est = e1rm(w, reps);
+      if (i > 0) {
+        let hit = (w > 0 && w > maxW) || (est !== null && maxEst > 0 && est > maxEst + 0.01);
+        if (!hit) {
+          let best = -1;
+          for (const [pw, pr] of repsAt) if (pw >= w) best = Math.max(best, pr);
+          hit = best >= 0 && reps > best;
+        }
+        if (hit) out.push(s);
+      }
+      maxW = Math.max(maxW, w);
+      maxEst = Math.max(maxEst, est ?? 0);
+      repsAt.set(w, Math.max(repsAt.get(w) ?? 0, reps));
+    });
+  }
+  return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+}
+
+/** Día de cada récord del historial (en orden), para la Confianza y las insignias. */
+export function recordDays(logs: readonly SetLog[]): DayKey[] {
+  return recordSets(logs).map((s) => s.day);
+}
+
+/** Récords con su tipo, para las pruebas de ascenso. */
+export function recordHits(logs: readonly SetLog[], plan: Plan): Array<{ day: DayKey; basic: boolean }> {
+  const basic = new Set(plan.sessions.flatMap((s) => s.exercises.filter((e) => e.kind === "basico").map((e) => e.id)));
+  return recordSets(logs).map((s) => ({ day: s.day, basic: basic.has(s.exerciseId ?? "") }));
+}
+
+let hitsCache: { logs: readonly SetLog[]; plan: Plan; hits: Array<{ day: DayKey; basic: boolean }> } | null = null;
+/** recordHits con caché por referencia (lo usan el juego y las acciones en cada toque). */
+export function cachedRecordHits(logs: readonly SetLog[], plan: Plan) {
+  if (hitsCache?.logs !== logs || hitsCache.plan !== plan) hitsCache = { logs, plan, hits: recordHits(logs, plan) };
+  return hitsCache.hits;
+}

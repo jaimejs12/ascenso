@@ -291,3 +291,19 @@ export async function clearLogs(): Promise<void> {
   await Promise.all([d.clear("sets"), d.clear("runs"), d.clear("outbox"), d.clear("kv")]);
   set({ sets: [], runs: [] });
 }
+
+/** Solo datos de demostración en local: sustituye todo el registro. */
+export async function replaceLogsLocal(sets: SetLog[], runs: RunLog[]): Promise<void> {
+  const d = await db();
+  const tx = d.transaction(["sets", "runs", "outbox", "kv"], "readwrite");
+  await Promise.all([
+    tx.objectStore("sets").clear(),
+    tx.objectStore("runs").clear(),
+    tx.objectStore("outbox").clear(),
+    tx.objectStore("kv").clear(),
+  ]);
+  for (const s of sets) await tx.objectStore("sets").put(s, s.id);
+  for (const r of runs) await tx.objectStore("runs").put(r, r.id);
+  await tx.done;
+  set({ sets, runs });
+}

@@ -13,14 +13,24 @@ export interface Notice {
 export interface LevelUpEvent {
   level: number;
   rank: string | null;
+  /** Frase del sistema (cambia con el rango). */
+  line?: string;
+}
+
+export interface AscensionEvent {
+  rank: string;
+  /** Rango anterior (para romper su emblema en la ceremonia). */
+  from: string;
 }
 
 interface NoticeState {
   notices: Notice[];
   levelUp: LevelUpEvent | null;
+  /** Rango recién conquistado (ceremonia de ascenso). */
+  ascension: AscensionEvent | null;
 }
 
-let state: NoticeState = { notices: [], levelUp: null };
+let state: NoticeState = { notices: [], levelUp: null, ascension: null };
 const listeners = new Set<() => void>();
 let nextId = 1;
 
@@ -37,6 +47,14 @@ export function pushNotice(n: Omit<Notice, "id">, ttlMs = 2600) {
 
 export function showLevelUp(e: LevelUpEvent) {
   emit({ ...state, levelUp: e });
+}
+
+export function showAscension(e: AscensionEvent) {
+  emit({ ...state, ascension: e, levelUp: null });
+}
+
+export function dismissAscension() {
+  emit({ ...state, ascension: null });
 }
 
 export function dismissLevelUp() {

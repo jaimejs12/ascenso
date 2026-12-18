@@ -172,3 +172,16 @@ describe("carreras", () => {
     expect(formatDuration(330)).toBe("5:30");
   });
 });
+
+describe("historial de récords", () => {
+  it("cuenta un récord por serie que mejora lo anterior", async () => {
+    const { recordDays } = await import("./logic");
+    const logs = [
+      set("2027-01-04", 1, 60, 8, "x"),
+      set("2027-01-11", 1, 62.5, 8, "x"),
+      set("2027-01-11", 2, 62.5, 8, "x"),
+      set("2027-01-18", 1, 62.5, 9, "x"),
+    ];
+    expect(recordDays(logs)).toEqual(["2027-01-11", "2027-01-18"]);
+  });
+});

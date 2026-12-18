@@ -8,6 +8,7 @@ const ITEMS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/", label: "Hoy", icon: "today" },
   { href: "/semana", label: "Semana", icon: "calendar" },
   { href: "/progreso", label: "Progreso", icon: "chart" },
+  { href: "/personaje", label: "Personaje", icon: "user" },
   { href: "/ajustes", label: "Ajustes", icon: "settings" },
 ];
 

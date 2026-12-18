@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { MissionStatus } from "@/lib/game/engine";
+import type { RankId } from "@/lib/game/config";
 import type { Mission } from "@/lib/game/types";
 import { missionArt } from "@/lib/missions-art";
 
@@ -42,6 +43,8 @@ interface Props {
   status: MissionStatus;
   streak: number;
   multiplier: number;
+  /** Rango conquistado: cambia el marco de la tarjeta. */
+  rank?: RankId;
   disabled?: boolean;
   /** Toque en la tarjeta: abre detalles o el registro (cantidad, sueño). */
   onOpen: () => void;
@@ -53,13 +56,20 @@ interface Props {
  * Tarjeta de misión. Desliza a la derecha o toca el cuadro para completarla.
  * Las automáticas (recuperación) se muestran hechas y sin controles.
  */
-export function MissionCard({ status, streak, multiplier, disabled, onOpen, onToggle }: Props) {
+export function MissionCard({ status, streak, multiplier, rank = "E", disabled, onOpen, onToggle }: Props) {
   const { mission, done, completion } = status;
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const swiping = useRef(false);
   const justSwiped = useRef(false);
   const [dragging, setDragging] = useState(false);
+  // Efecto al completar (según el tema): solo cuando cambia a hecha mientras la ves.
+  const [prevDone, setPrevDone] = useState(done);
+  const [burst, setBurst] = useState(0);
+  if (prevDone !== done) {
+    setPrevDone(done);
+    if (done) setBurst((b) => b + 1);
+  }
 
   const progressText = (() => {
     const h = mission.habit;
@@ -77,7 +87,7 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
   const interactive = !mission.auto && !disabled;
 
   return (
-    <li className="relative">
+    <li className="mission-frame relative" data-rank={rank}>
       {/* Fondo que aparece al deslizar */}
       <div
         className="absolute inset-0 flex items-center bg-gradient-to-r from-arc-soft/70 to-transparent pl-5 text-arc"
@@ -128,6 +138,7 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
           setDx(0);
         }}
       >
+        {burst > 0 && <span key={burst} className="complete-burst" aria-hidden="true" />}
         {art && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- fondo decorativo, ya optimizado y cacheado offline */}

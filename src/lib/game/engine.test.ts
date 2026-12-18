@@ -194,7 +194,8 @@ describe("computeGame", () => {
     const end = D(plan.endDate);
     const comps = [...eachDay(start, end)].flatMap(perfectDay);
     const g = run(plan.startDate, plan.endDate, comps);
-    expect(g.rank).toBe("A");
+    // Por nivel llegas a A; el rango conquistado depende de las pruebas (ascension.test.ts).
+    expect(g.rankByLevel).toBe("A");
     expect(g.level).toBeGreaterThanOrEqual(40);
     expect(g.level).toBeLessThan(50);
   });

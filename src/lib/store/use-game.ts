@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { computeGame, indexCompletions, type GameState } from "@/lib/game/engine";
 import { asDayKey, madridDay, msUntilMadridMidnight, type DayKey } from "@/lib/time/madrid";
+import { cachedRecordHits } from "@/lib/training/logic";
+import { useLogs } from "@/lib/training/store";
 import { useStore } from "./game-store";
 
 /** Día de Madrid actual; se actualiza solo a medianoche. */
@@ -35,6 +37,7 @@ export function useGame(): GameState | null {
   const habits = useStore((s) => s.habits);
   const plan = useStore((s) => s.plan);
   const startDayRaw = useStore((s) => s.profile?.startDay ?? null);
+  const sets = useLogs((s) => s.sets);
 
   return useMemo(() => {
     if (!startDayRaw) return null;
@@ -45,6 +48,7 @@ export function useGame(): GameState | null {
       completions: indexCompletions(completions),
       start: start <= today ? start : today,
       today,
+      recordHits: cachedRecordHits(sets, plan),
     });
-  }, [completions, habits, plan, startDayRaw, today]);
+  }, [completions, habits, plan, startDayRaw, today, sets]);
 }

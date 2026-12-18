@@ -65,3 +65,7 @@ export interface Completion {
 
 export const CHECKIN_KEY = "__checkin";
 export const FREEZE_KEY = "__freeze";
+/** Empieza una prueba de ascenso ese día (al siguiente rango). */
+export const TRIAL_KEY = "__trial";
+/** Activa el Día de caza ese día (habilidad de rango C). */
+export const HUNT_KEY = "__hunt";

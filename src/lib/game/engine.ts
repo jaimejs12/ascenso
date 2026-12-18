@@ -1,17 +1,24 @@
 import type { Plan } from "@/lib/plan/schema";
-import { eachDay, monthKey, type DayKey } from "@/lib/time/madrid";
+import { addDays, eachDay, isoWeekday, monthKey, type DayKey } from "@/lib/time/madrid";
 import {
   CHECKIN,
   FREEZERS_PER_MONTH,
   PENALTY,
   PERFECT_DAY_BOOST,
+  RANKS,
+  SKILL_NUMBERS,
+  SKILLS,
   STREAK_MIN_RATIO,
   STREAK_TIERS,
+  TRIAL_DAYS,
+  TRIALS,
   type RankId,
+  type SkillId,
 } from "./config";
 import { levelForXp, levelProgress, rankForLevel, xpToReach, type LevelProgress } from "./levels";
 import { buildMissions, isMissionDone } from "./missions";
-import { CHECKIN_KEY, FREEZE_KEY, type Completion, type Habit, type Mission } from "./types";
+import { dayPlan } from "@/lib/plan/calendar";
+import { CHECKIN_KEY, FREEZE_KEY, HUNT_KEY, TRIAL_KEY, type Completion, type Habit, type Mission } from "./types";
 
 export type CompletionIndex = ReadonlyMap<DayKey, ReadonlyMap<string, Completion>>;
 
@@ -68,6 +75,33 @@ export interface DaySummary {
   /** Solo en días cerrados que no cumplen. */
   penaltyXp: number;
   closed: boolean;
+  /** Salvado por "Segundo aliento". */
+  rescued: boolean;
+  /** "Día de caza" activo (XP base ×2). */
+  hunt: boolean;
+  huntFactor: number;
+  /** Bonus de día perfecto aplicable ese día (0,5 o 0,75 con Dominio). */
+  boostRate: number;
+}
+
+/** Un récord de entreno (para pruebas de ascenso y Confianza). */
+export interface RecordHit {
+  day: DayKey;
+  /** En un ejercicio básico (press banca, sentadilla, peso muerto, militar…). */
+  basic: boolean;
+}
+
+export interface TrialProgress {
+  target: Exclude<RankId, "E">;
+  start: DayKey;
+  status: "active" | "passed" | "failed";
+  /** Días que cuentan (los de baja no). "pending" = hoy, aún abierto. */
+  days: Array<{ day: DayKey; state: "ok" | "fail" | "pending" }>;
+  perfectDays: number;
+  records: number;
+  basicRecords: number;
+  longRun: boolean;
+  endedOn: DayKey | null;
 }
 
 export interface GameState {
@@ -82,6 +116,18 @@ export interface GameState {
   freezersLeft: number;
   today: DaySummary;
   days: DaySummary[];
+  /** Rango por nivel (lo que te permite intentar) frente a `rank` (lo conquistado). */
+  rankByLevel: RankId;
+  skills: SkillId[];
+  /** Prueba en curso o la última intentada para el siguiente rango. */
+  trial: TrialProgress | null;
+  /** Siguiente rango y si ya tienes nivel para intentarlo. */
+  nextRank: { id: Exclude<RankId, "E">; minLevel: number; eligible: boolean } | null;
+  /** Día de caza: disponible esta semana / día en que se usó. */
+  huntUsedOn: DayKey | null;
+  alientoUsedOn: DayKey | null;
+  /** Días en que se conquistó cada rango (en orden). */
+  rankHistory: Array<{ day: DayKey; rank: RankId }>;
 }
 
 export interface GameInput {
@@ -91,7 +137,14 @@ export interface GameInput {
   /** Primer día de juego (normalmente el primer check-in). */
   start: DayKey;
   today: DayKey;
+  /** Récords de entreno (de los registros de series). */
+  recordHits?: readonly RecordHit[];
 }
+
+const weekOf = (day: DayKey) => addDays(day, 1 - isoWeekday(day));
+const rankIndex = (r: RankId) => RANKS.findIndex((x) => x.id === r);
+const hasSkill = (rankIdx: number, skill: SkillId) =>
+  rankIdx >= rankIndex(SKILLS.find((s) => s.id === skill)!.rank);
 
 function evaluateDay(
   plan: Plan,
@@ -130,18 +183,28 @@ function evaluateDay(
  */
 export function computeGame(input: GameInput): GameState {
   const { plan, habits, completions, start, today } = input;
+  const recordsByDay = new Map<DayKey, RecordHit[]>();
+  for (const r of input.recordHits ?? []) recordsByDay.set(r.day, [...(recordsByDay.get(r.day) ?? []), r]);
+
   let xp = 0;
   let maxLevel = 1;
   let streak = 0;
   let bestStreak = 0;
   let checkinRun = 0;
+  let rankIdx = 0;
+  let trial: TrialProgress | null = null;
   const freezersUsed = new Map<string, number>();
+  const huntWeeks = new Map<DayKey, DayKey>();
+  const alientoWeeks = new Map<DayKey, DayKey>();
   const days: DaySummary[] = [];
+  const rankHistory: Array<{ day: DayKey; rank: RankId }> = [];
 
   for (const day of eachDay(start, today)) {
     const records = completions.get(day);
     const evald = evaluateDay(plan, habits, day, records);
     const closed = day < today;
+    const week = weekOf(day);
+    const rankAtDay = rankIdx; // las habilidades ganadas hoy cuentan desde mañana
 
     const checkedIn = records?.get(CHECKIN_KEY)?.done === true;
     checkinRun = checkedIn ? checkinRun + 1 : 0;
@@ -156,14 +219,41 @@ export function computeGame(input: GameInput): GameState {
     }
 
     const streakBefore = streak;
-    const multiplier = streakMultiplier(streakBefore);
-    const qualifies = frozen || (evald.mainDone && evald.ratio >= STREAK_MIN_RATIO);
+    let multiplier = streakMultiplier(streakBefore);
+    if (hasSkill(rankAtDay, "monarca")) multiplier = Math.max(multiplier, SKILL_NUMBERS.monarcaMinMultiplier);
+    const rawQualifies = frozen || (evald.mainDone && evald.ratio >= STREAK_MIN_RATIO);
+    let qualifies = rawQualifies;
+
+    let hunt = false;
+    if (!frozen && records?.get(HUNT_KEY)?.done && hasSkill(rankAtDay, "caza")) {
+      const usedOn = huntWeeks.get(week);
+      if (!usedOn || usedOn === day) {
+        hunt = true;
+        huntWeeks.set(week, day);
+      }
+    }
+    const huntFactor = hunt ? SKILL_NUMBERS.cazaFactor : 1;
+    const boostRate = hasSkill(rankAtDay, "dominio") ? SKILL_NUMBERS.dominioBoost : PERFECT_DAY_BOOST;
 
     // Un día congelado no da XP de misiones (solo mantiene la racha).
-    const baseXp = frozen ? 0 : evald.baseXp;
-    const boostXp = !frozen && evald.perfect ? Math.round(baseXp * PERFECT_DAY_BOOST) : 0;
+    const baseXp = frozen ? 0 : evald.baseXp * huntFactor;
+    const boostXp = !frozen && evald.perfect ? Math.round(baseXp * boostRate) : 0;
     const checkinXp = checkedIn ? checkinBonus(checkinRun) : 0;
     const gainedXp = Math.round(baseXp * multiplier) + boostXp + checkinXp;
+
+    let rescued = false;
+    if (
+      closed &&
+      !qualifies &&
+      hasSkill(rankAtDay, "aliento") &&
+      evald.mainDone &&
+      evald.ratio >= SKILL_NUMBERS.alientoMinRatio &&
+      !alientoWeeks.has(week)
+    ) {
+      qualifies = true;
+      rescued = true;
+      alientoWeeks.set(week, day);
+    }
 
     let penaltyXp = 0;
     xp += gainedXp;
@@ -172,6 +262,7 @@ export function computeGame(input: GameInput): GameState {
         if (!frozen) streak += 1;
       } else {
         penaltyXp = penaltyFor(evald.requiredTotal - evald.requiredDone);
+        if (hasSkill(rankAtDay, "escudo")) penaltyXp = Math.round(penaltyXp * SKILL_NUMBERS.escudoFactor);
         streak = 0;
       }
     }
@@ -183,6 +274,61 @@ export function computeGame(input: GameInput): GameState {
       penaltyXp = before - xp;
     }
     bestStreak = Math.max(bestStreak, streak);
+
+    // ---- Prueba de ascenso ----
+    const next = RANKS[rankIdx + 1];
+    if (next && records?.get(TRIAL_KEY)?.done && maxLevel >= next.minLevel) {
+      const canStart = !trial || trial.status === "passed" || (trial.status === "failed" && (trial.endedOn ?? day) < day);
+      if (canStart && !(trial?.status === "active")) {
+        trial = {
+          target: next.id as Exclude<RankId, "E">,
+          start: day,
+          status: "active",
+          days: [],
+          perfectDays: 0,
+          records: 0,
+          basicRecords: 0,
+          longRun: false,
+          endedOn: null,
+        };
+      }
+    }
+    if (trial?.status === "active" && day >= trial.start && !frozen) {
+      const rule = TRIALS[trial.target];
+      const dayOk = rule.daily === "perfect" ? evald.perfect : evald.mainDone && evald.ratio >= STREAK_MIN_RATIO;
+      const hits = recordsByDay.get(day) ?? [];
+      const runDone = evald.missions.find((m) => m.mission.key === "run")?.done ?? false;
+      const longToday = runDone && (dayPlan(plan, day).run?.type === "larga" || dayPlan(plan, day).run?.type === "test");
+      const t: TrialProgress = {
+        ...trial,
+        days: [...trial.days, { day, state: dayOk ? "ok" : closed ? "fail" : "pending" }],
+        perfectDays: trial.perfectDays + (evald.perfect ? 1 : 0),
+        records: trial.records + hits.length,
+        basicRecords: trial.basicRecords + hits.filter((h) => h.basic).length,
+        longRun: trial.longRun || longToday,
+      };
+      if (closed && !dayOk) {
+        t.status = "failed";
+        t.endedOn = day;
+      } else if (t.days.length >= TRIAL_DAYS) {
+        const complete =
+          t.days.every((d) => d.state === "ok") &&
+          t.perfectDays >= rule.minPerfect &&
+          t.records >= rule.records &&
+          (!rule.basicRecord || t.basicRecords >= 1) &&
+          (!rule.longRun || t.longRun);
+        if (complete) {
+          t.status = "passed";
+          t.endedOn = day;
+          rankIdx += 1;
+          rankHistory.push({ day, rank: RANKS[rankIdx].id });
+        } else if (closed) {
+          t.status = "failed";
+          t.endedOn = day;
+        }
+      }
+      trial = t;
+    }
 
     days.push({
       day,
@@ -198,6 +344,10 @@ export function computeGame(input: GameInput): GameState {
       gainedXp,
       penaltyXp,
       closed,
+      rescued,
+      hunt,
+      huntFactor,
+      boostRate,
     });
   }
 
@@ -206,10 +356,14 @@ export function computeGame(input: GameInput): GameState {
 
   const shownStreak = todaySummary.qualifies && !todaySummary.frozen ? streak + 1 : streak;
   const level = levelForXp(xp);
+  const rank = RANKS[rankIdx].id;
+  const nextRank = RANKS[rankIdx + 1];
+  const thisWeek = weekOf(today);
   return {
     totalXp: xp,
     level,
-    rank: rankForLevel(level),
+    rank,
+    rankByLevel: rankForLevel(level),
     progress: levelProgress(xp),
     streak: shownStreak,
     bestStreak: Math.max(bestStreak, shownStreak),
@@ -217,6 +371,14 @@ export function computeGame(input: GameInput): GameState {
     freezersLeft: FREEZERS_PER_MONTH - (freezersUsed.get(monthKey(today)) ?? 0),
     today: todaySummary,
     days,
+    skills: SKILLS.filter((s) => hasSkill(rankIdx, s.id)).map((s) => s.id),
+    trial,
+    nextRank: nextRank
+      ? { id: nextRank.id as Exclude<RankId, "E">, minLevel: nextRank.minLevel, eligible: maxLevel >= nextRank.minLevel }
+      : null,
+    huntUsedOn: huntWeeks.get(thisWeek) ?? null,
+    alientoUsedOn: alientoWeeks.get(thisWeek) ?? null,
+    rankHistory,
   };
 }
 
@@ -233,7 +395,7 @@ export function diffGame(before: GameState, after: GameState): GameDelta {
   return {
     xp: after.totalXp - before.totalXp,
     levelUp: after.level > before.level ? after.level : null,
-    rankUp: after.rank !== before.rank && after.level > before.level ? after.rank : null,
+    rankUp: rankIndex(after.rank) > rankIndex(before.rank) ? after.rank : null,
     becamePerfect: !before.today.perfect && after.today.perfect,
     streakChanged: after.streak - before.streak,
   };
@@ -249,8 +411,8 @@ export function remainingTodayXp(today: DaySummary): number {
     (acc, m) => acc + (m.mission.required || m.done ? m.mission.xp : 0),
     0,
   );
-  const potential =
-    Math.round(allBase * today.multiplier) + Math.round(allBase * PERFECT_DAY_BOOST) + today.checkinXp;
+  const base = allBase * today.huntFactor;
+  const potential = Math.round(base * today.multiplier) + Math.round(base * today.boostRate) + today.checkinXp;
   return Math.max(0, potential - today.gainedXp);
 }
 
@@ -259,4 +421,11 @@ export function nextStreakTier(streakDays: number): { days: number; multiplier: 
   const higher = STREAK_TIERS.filter((t) => t.minDays > streakDays);
   const next = higher[higher.length - 1];
   return next ? { days: next.minDays, multiplier: next.multiplier } : null;
+}
+
+/** Rango conquistado al final de un día dado. */
+export function rankOn(game: Pick<GameState, "rankHistory">, day: DayKey): RankId {
+  let r: RankId = "E";
+  for (const h of game.rankHistory) if (h.day <= day) r = h.rank;
+  return r;
 }

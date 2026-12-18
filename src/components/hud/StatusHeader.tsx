@@ -1,12 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { FREEZERS_PER_MONTH, RANKS } from "@/lib/game/config";
+import { FREEZERS_PER_MONTH, RANKS, type RankId } from "@/lib/game/config";
 import { nextStreakTier, remainingTodayXp, type GameState } from "@/lib/game/engine";
+import { daysToNextRank } from "@/lib/game/ascension";
+import { activeTitle } from "@/lib/game/unlocks";
+import { RankEmblem } from "@/components/rank/RankEmblem";
+import { powerFor } from "@/lib/game/power";
+import { startVision, useDisplayRank } from "@/lib/rank/display";
+import { usePower } from "@/lib/rank/use-power";
+import { useStore } from "@/lib/store/game-store";
 
 const fmt = new Intl.NumberFormat("es-ES");
 const mult = (n: number) => `×${String(Math.round(n * 100) / 100).replace(".", ",")}`;
 const SEGMENTS = 20;
+/** El emblema crece con el rango (las alas de B/A/S lo ensanchan aún más). */
+const EMBLEM_SIZE: Record<RankId, number> = { E: 48, D: 50, C: 54, B: 52, A: 56, S: 56 };
 
 interface Flash {
   id: number;
@@ -21,7 +30,11 @@ interface Flash {
  * puedes ganar hoy en hueco), racha con su bonus y días de baja.
  */
 export function StatusHeader({ game }: { game: GameState }) {
-  const rank = RANKS.find((r) => r.id === game.rank) ?? RANKS[0];
+  const shownRank = useDisplayRank(game.rank);
+  const shownInfo = RANKS.find((r) => r.id === shownRank) ?? RANKS[0];
+  const power = usePower(game);
+  const shownPower = power ? (shownRank === game.rank ? power.now : powerFor(power.statSum, shownRank)) : 0;
+  const title = activeTitle(useStore((s) => s.profile?.title ?? null), game.level);
   const { into, needed, ratio } = game.progress;
   const remaining = remainingTodayXp(game.today);
   const ghostRatio = Math.min(1, (into + remaining) / needed);
@@ -49,33 +62,40 @@ export function StatusHeader({ game }: { game: GameState }) {
   return (
     <>
     <header className="sticky top-0 z-30 -mx-4 bg-void/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur-md">
+      <div className="relative">
+      <div className="status-aura" aria-hidden="true" />
       <div className="sys-panel px-4 pb-3.5 pt-3">
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex items-end gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <RankEmblem rank={shownRank} size={EMBLEM_SIZE[shownRank]} className="shrink-0" />
             <div>
               <p className="sys-label">Nivel</p>
-              <p className="num font-display text-[44px] leading-[0.9] text-ink">{game.level}</p>
+              <p className="num font-display text-[36px] leading-[0.9] text-ink">{game.level}</p>
             </div>
-            <div className="pb-0.5">
-              <p className="font-display text-[11px] tracking-[0.12em] text-ether">RANGO {rank.id}</p>
-              <p className="text-sm text-dim">{rank.title}</p>
+            <div className="min-w-0">
+              <p className="font-display text-[11px] tracking-[0.12em] text-ether">RANGO {shownInfo.id}</p>
+              <p className="truncate text-sm text-dim">{title.name}</p>
+              {power && (
+                <p className="num mt-0.5 font-display text-[11px] tracking-[0.08em] text-arc" title="Poder: estadísticas × rango">
+                  PODER {fmt.format(shownPower)}
+                </p>
+              )}
             </div>
           </div>
-          <div className="relative text-right">
+          <div className="relative self-start text-right">
             {flash && flash.delta > 0 && (
               <span
                 key={flash.id}
-                className="xp-float pointer-events-none absolute -top-5 right-0 font-display text-sm text-arc drop-shadow-[0_0_8px_rgb(79_157_255)]"
+                className="xp-float pointer-events-none absolute top-6 right-0 font-display text-sm text-arc drop-shadow-[0_0_8px_rgb(var(--glow-rgb))]"
                 aria-hidden="true"
               >
                 +{fmt.format(flash.delta)}
               </span>
             )}
-            <p className="num font-display text-[13px] text-ink">
+            <p className="num font-display text-[11px] text-dim">
               {fmt.format(into)}
-              <span className="text-faint"> / {fmt.format(needed)}</span>
+              <span className="text-faint">/{fmt.format(needed)}</span>
             </p>
-            <p className="sys-label mt-0.5">XP</p>
           </div>
         </div>
 
@@ -119,6 +139,8 @@ export function StatusHeader({ game }: { game: GameState }) {
           )}
           <span className="text-faint"> · faltan {fmt.format(needed - into)} para el nivel {game.level + 1}</span>
         </p>
+        <RankLine game={game} />
+      </div>
       </div>
     </header>
 
@@ -146,5 +168,40 @@ export function StatusHeader({ game }: { game: GameState }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Lo siguiente siempre a la vista: cuenta atrás, prueba disponible o en curso. */
+function RankLine({ game }: { game: GameState }) {
+  const next = game.nextRank;
+  if (!next) return null;
+  const t = game.trial?.target === next.id ? game.trial : null;
+  let text: string;
+  let tone = "text-dim";
+  if (t?.status === "active") {
+    text = `Prueba de ascenso a rango ${next.id}: día ${t.days.length} de 7`;
+    tone = "text-arc";
+  } else if (next.eligible) {
+    text = `Prueba de ascenso a rango ${next.id} disponible`;
+    tone = "text-arc";
+  } else {
+    const days = daysToNextRank(game);
+    text = days
+      ? `Prueba de rango ${next.id} en ~${days} ${days === 1 ? "día" : "días"} a tu ritmo (nivel ${next.minLevel})`
+      : `Prueba de rango ${next.id} al llegar al nivel ${next.minLevel}`;
+  }
+  return (
+    <p className={`mt-1.5 flex items-center gap-1.5 border-t border-line pt-1.5 text-[12px] ${tone}`}>
+      <span className="font-display text-[9px] tracking-[0.14em] text-faint">SIGUIENTE</span>
+      <span className="min-w-0 flex-1">{text}</span>
+      <button
+        type="button"
+        onClick={() => startVision(next.id)}
+        className="shrink-0 font-display text-[9px] tracking-[0.12em] text-arc"
+        aria-label={`Ver cómo serías en rango ${next.id}`}
+      >
+        VER
+      </button>
+    </p>
   );
 }

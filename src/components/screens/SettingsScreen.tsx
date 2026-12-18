@@ -5,6 +5,7 @@ import { loadFxPrefs, playFx, saveFxPrefs, type FxPrefs } from "@/lib/feedback/f
 import { pushNotice } from "@/lib/feedback/notices";
 import { STAT_KEYS, type StatKey } from "@/lib/game/config";
 import type { Habit, HabitInput } from "@/lib/game/types";
+import { DemoLab } from "@/components/dev/DemoLab";
 import { saveHabits, signOut, useStore } from "@/lib/store/game-store";
 import { addDays, madridDay } from "@/lib/time/madrid";
 
@@ -216,6 +217,8 @@ export function SettingsScreen() {
           </div>
         ))}
       </div>
+
+      <DemoLab />
 
       <h2 className="mt-10 font-display text-base">Cuenta</h2>
       <div className="sys-panel mt-3 p-4 text-sm text-dim">
