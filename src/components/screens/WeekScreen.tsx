@@ -1,0 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { missionIcon } from "@/components/missions/MissionCard";
+import { buildMissions } from "@/lib/game/missions";
+import { dayPlan } from "@/lib/plan";
+import { useStore } from "@/lib/store/game-store";
+import { useGame } from "@/lib/store/use-game";
+import { addDays, formatDayEs, isoWeekday, type DayKey } from "@/lib/time/madrid";
+
+/** Semana actual (o siguientes) con lo que toca cada día y cómo fue. */
+export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
+  const game = useGame();
+  const plan = useStore((s) => s.plan);
+  const habits = useStore((s) => s.habits);
+  const [offset, setOffset] = useState(initialOffset);
+  if (!game) return null;
+
+  const today = game.today.day;
+  const monday = addDays(today, 1 - isoWeekday(today) + offset * 7);
+  const days: DayKey[] = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const week = dayPlan(plan, monday).week;
+
+  return (
+    <div className="pt-[calc(env(safe-area-inset-top)+16px)]">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="sys-tag">[SISTEMA] CALENDARIO</p>
+          <h1 className="mt-1 text-3xl font-semibold">
+            {week ? `Semana ${week.n}` : "Fuera del plan"}
+          </h1>
+          {week && (
+            <p className="text-sm text-dim">
+              {plan.blocks.find((b) => b.id === week.block)?.name}
+              {week.deload ? " · descarga" : week.blockWeek ? ` · semana ${week.blockWeek} del bloque` : ""}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <NavBtn label="Semana anterior" onClick={() => setOffset((o) => o - 1)}>‹</NavBtn>
+          <NavBtn label="Semana siguiente" onClick={() => setOffset((o) => o + 1)}>›</NavBtn>
+        </div>
+      </div>
+      {week?.gymNote && <p className="mt-3 text-sm text-dim">{week.gymNote}</p>}
+
+      <ol className="mt-5 flex flex-col gap-3">
+        {days.map((d) => {
+          const summary = game.days.find((x) => x.day === d);
+          const missions = summary?.missions.map((m) => m.mission) ?? buildMissions(plan, habits, d);
+          const main = missions.filter((m) => m.kind !== "habit");
+          const isToday = d === today;
+          const past = d < today;
+          let state: { text: string; cls: string } | null = null;
+          if (summary && past) {
+            state = summary.frozen
+              ? { text: "Congelado", cls: "text-arc" }
+              : summary.perfect
+                ? { text: "Perfecto", cls: "text-ether" }
+                : summary.qualifies
+                  ? { text: "Cumplido", cls: "text-ok" }
+                  : { text: `Fallado · −${summary.penaltyXp} XP`, cls: "text-bad" };
+          }
+          return (
+            <li
+              key={d}
+              className={`sys-panel p-4 ${isToday ? "shadow-sys-strong" : ""} ${past && !isToday ? "opacity-80" : ""}`}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-semibold">
+                  {formatDayEs(d)}
+                  {isToday && <span className="ml-2 text-xs text-arc">HOY</span>}
+                </p>
+                {state && <span className={`text-xs ${state.cls}`}>{state.text}</span>}
+                {summary && isToday && (
+                  <span className="num text-xs text-dim">
+                    {summary.requiredDone}/{summary.requiredTotal}
+                  </span>
+                )}
+              </div>
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {main.length === 0 && <li className="text-sm text-dim">Solo misiones fijas</li>}
+                {main.map((m) => (
+                  <li key={m.key} className="flex items-center gap-2 text-sm">
+                    <Icon name={missionIcon(m)} className="size-4 shrink-0 text-arc" />
+                    <span className="whitespace-nowrap">{m.title}</span>
+                    <span className="truncate text-faint">· {m.subtitle}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function NavBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid size-11 place-items-center rounded-xl border border-line text-2xl text-dim active:scale-90"
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@import "./fonts/instrument-sans.css";
+
+/*
+ * Estética "sistema": base casi negra con un punto de azul, paneles con
+ * borde fino y un brillo contenido. El azul marca lo accionable y el
+ * violeta lo ganado (XP, niveles, desbloqueos).
+ */
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+
+  --color-void: #05070c;
+  --color-deep: #080c14;
+  --color-panel: #0c121e;
+  --color-panel-2: #111a2a;
+  --color-line: #1c2a44;
+  --color-line-bright: #2e4a7a;
+  --color-ink: #e6ecf7;
+  --color-dim: #94a0b8;
+  --color-faint: #5d6880;
+  --color-arc: #5ea2ff;
+  --color-arc-soft: #2a5aa8;
+  --color-ether: #a387ff;
+  --color-ether-soft: #4b3a8f;
+  --color-ok: #4fe3c1;
+  --color-warn: #ffb547;
+  --color-bad: #ff6b7d;
+
+  --shadow-sys: 0 0 0 1px rgb(94 162 255 / 0.18), 0 0 24px -6px rgb(94 162 255 / 0.35);
+  --shadow-sys-strong: 0 0 0 1px rgb(94 162 255 / 0.45), 0 0 36px -4px rgb(120 140 255 / 0.55);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-scan: scan 2.4s linear infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+:root {
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background: var(--color-void);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  overscroll-behavior-y: none;
+  min-height: 100dvh;
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgb(56 92 190 / 0.22), transparent 60%),
+    radial-gradient(80% 40% at 100% 0%, rgb(120 80 220 / 0.12), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Panel de sistema: borde fino, esquinas marcadas, brillo leve. */
+@layer components {
+  .sys-panel {
+    position: relative;
+    background: linear-gradient(180deg, rgb(17 26 42 / 0.92), rgb(10 15 25 / 0.92));
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sys);
+  }
+  .sys-panel::before,
+  .sys-panel::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: var(--color-arc);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .sys-panel::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid;
+    border-left: 2px solid;
+    border-top-left-radius: 14px;
+  }
+  .sys-panel::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 2px solid;
+    border-right: 2px solid;
+    border-bottom-right-radius: 14px;
+  }
+  .sys-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--color-arc);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-stretch: 85%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Subida de nivel: pulso radial detrás del panel. */
+.levelup-burst {
+  background: radial-gradient(circle at 50% 45%, rgb(163 135 255 / 0.45), transparent 55%);
+  animation: burst 1.6s ease-out both;
+}
+.levelup-number {
+  animation: pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1) 150ms both;
+}
+@keyframes burst {
+  0% { opacity: 0; transform: scale(0.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0.55; transform: scale(1.4); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: none; }
+}
