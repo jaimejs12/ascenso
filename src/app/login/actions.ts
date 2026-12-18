@@ -24,6 +24,18 @@ export async function requestCode(rawEmail: string): Promise<RequestCodeResult> 
     email: parsed.data,
     options: { shouldCreateUser: true },
   });
-  if (error) return { ok: false, error: "No se pudo enviar el código. Prueba en un minuto." };
+  if (error) {
+    console.error("[auth] signInWithOtp", error.status, error.code, error.message);
+    if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+      return {
+        ok: false,
+        error: "Supabase ha alcanzado su límite de emails por hora. Espera un rato o configura un SMTP propio.",
+      };
+    }
+    if (error.code === "over_request_rate_limit") {
+      return { ok: false, error: "Has pedido varios códigos seguidos. Espera 60 segundos y vuelve a probar." };
+    }
+    return { ok: false, error: `No se pudo enviar el código (${error.code ?? error.status ?? "error"}).` };
+  }
   return { ok: true };
 }
