@@ -26,10 +26,10 @@ export interface Scenario {
 export const SCENARIOS: readonly Scenario[] = [
   { id: "dia-1", name: "Lunes 21 dic", desc: "Primer día del plan, sin historial: prueba el primer entreno.", today: "2026-12-21", start: "2026-12-18", compliance: 1 },
   { id: "mes-1", name: "1 mes perfecto", desc: "Racha larga, primeras insignias y temas.", today: "2027-01-21", start: "2026-12-18", compliance: 1 },
-  { id: "rango-c", name: "Prueba de rango C: último día", desc: "Rango D, prueba en el día 7 de 7: completa todo hoy y asciende a C (Día de caza).", today: "2027-02-02", start: "2026-12-18", compliance: 1 },
+  { id: "rango-c", name: "Prueba de rango C: último día", desc: "Rango D, prueba en el día 7 de 7: completa todo hoy y asciende a C (Día de caza).", today: "2027-02-01", start: "2026-12-18", compliance: 1 },
   { id: "mes-3", name: "3 meses al 85 %", desc: "Fallos sueltos, penalizaciones y récords.", today: "2027-03-22", start: "2026-12-18", compliance: 0.85 },
-  { id: "rango-b", name: "Prueba de rango B: último día", desc: "Rango C con Día de caza. Un día perfecto más y asciendes a B (Escudo).", today: "2027-04-05", start: "2026-12-18", compliance: 1 },
-  { id: "rango-a", name: "Prueba de rango A: último día", desc: "Rango B, prueba en el día 7: haz el día perfecto y asciende a A (Dominio).", today: "2027-05-17", start: "2026-12-18", compliance: 1 },
+  { id: "rango-b", name: "Prueba de rango B: último día", desc: "Rango C con Día de caza. Un día perfecto más y asciendes a B (Escudo).", today: "2027-04-02", start: "2026-12-18", compliance: 1 },
+  { id: "rango-a", name: "Prueba de rango A: último día", desc: "Rango B, prueba en el día 7: haz el día perfecto y asciende a A (Dominio).", today: "2027-05-19", start: "2026-12-18", compliance: 1 },
   { id: "mes-6", name: "6 meses perfectos", desc: "Final del plan: nivel alto, casi todo desbloqueado.", today: "2027-06-24", start: "2026-12-18", compliance: 1 },
 ];
 

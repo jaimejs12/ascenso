@@ -6,6 +6,9 @@ import { playFx } from "@/lib/feedback/fx";
 import { unlocksAt } from "@/lib/game/unlocks";
 import { pushNotice, showLevelUp } from "@/lib/feedback/notices";
 import { VOICE } from "@/lib/rank/voice";
+import { EVENT_XP } from "@/lib/game/events";
+import { standings } from "@/lib/game/rivals";
+import { rememberPosition } from "@/lib/rank/position-memory";
 import { asDayKey, madridDay, type DayKey } from "@/lib/time/madrid";
 import { cachedRecordHits } from "@/lib/training/logic";
 import { getLogs } from "@/lib/training/store";
@@ -60,6 +63,11 @@ export async function recordMission(
     playFx(delta.xp >= 0 ? "complete" : "undo");
   }
 
+  if (!before.event.doneOn && after.event.doneOn) {
+    pushNotice({ tone: "ok", title: "Mazmorra superada", body: `${after.event.def.name} · +${EVENT_XP} XP` }, 4200);
+  }
+  announceOvertakes(before, after);
+
   if (delta.becamePerfect) {
     pushNotice({ tone: "ether", title: VOICE[after.rank].perfect, body: `Bonus de día perfecto · +${after.today.boostXp} XP` }, 3400);
   }
@@ -106,4 +114,21 @@ export async function activateHunt(day: DayKey): Promise<void> {
   await setCompletion(day, HUNT_KEY, true);
   playFx("perfect");
   pushNotice({ tone: "ether", title: "Día de caza", body: "Hoy tu XP base vale el doble. Ve a por el día perfecto." }, 3600);
+}
+
+/** Avisa si al sumar XP has adelantado a algún rival. */
+function announceOvertakes(before: GameState, after: GameState) {
+  const day = after.today.day;
+  const a = standings(before.days, day);
+  const b = standings(after.days, day);
+  const posA = a.find((e) => e.isUser)!.position;
+  const posB = b.find((e) => e.isUser)!.position;
+  if (posB < posA) {
+    const passed = a.slice(posB - 1, posA - 1).map((e) => e.name);
+    pushNotice(
+      { tone: "ok", title: `Puesto #${posB}`, body: `Has adelantado a ${passed.join(", ")}.` },
+      4200,
+    );
+  }
+  rememberPosition(day, posB);
 }

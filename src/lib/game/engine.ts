@@ -18,6 +18,7 @@ import {
 import { levelForXp, levelProgress, rankForLevel, xpToReach, type LevelProgress } from "./levels";
 import { buildMissions, isMissionDone } from "./missions";
 import { dayPlan } from "@/lib/plan/calendar";
+import { EVENT_XP, eventForWeek, weekStart, type WeekEvent } from "./events";
 import { CHECKIN_KEY, FREEZE_KEY, HUNT_KEY, TRIAL_KEY, type Completion, type Habit, type Mission } from "./types";
 
 export type CompletionIndex = ReadonlyMap<DayKey, ReadonlyMap<string, Completion>>;
@@ -82,6 +83,8 @@ export interface DaySummary {
   huntFactor: number;
   /** Bonus de día perfecto aplicable ese día (0,5 o 0,75 con Dominio). */
   boostRate: number;
+  /** Recompensa de la mazmorra semanal cobrada este día (ya incluida en gainedXp). */
+  eventXp: number;
 }
 
 /** Un récord de entreno (para pruebas de ascenso y Confianza). */
@@ -128,6 +131,10 @@ export interface GameState {
   alientoUsedOn: DayKey | null;
   /** Días en que se conquistó cada rango (en orden). */
   rankHistory: Array<{ day: DayKey; rank: RankId }>;
+  /** Mazmorra de esta semana. */
+  event: WeekEvent;
+  /** Mazmorras completadas (todas las semanas). */
+  eventsWon: number;
 }
 
 export interface GameInput {
@@ -198,6 +205,27 @@ export function computeGame(input: GameInput): GameState {
   const alientoWeeks = new Map<DayKey, DayKey>();
   const days: DaySummary[] = [];
   const rankHistory: Array<{ day: DayKey; rank: RankId }> = [];
+  const events = new Map<DayKey, WeekEvent>();
+  let eventsWon = 0;
+  const eventOf = (week: DayKey): WeekEvent => {
+    let ev = events.get(week);
+    if (!ev) {
+      const def = eventForWeek(week);
+      let target = 0;
+      if (def.rule.kind === "all") {
+        const key = def.rule.key;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(week, i);
+          if (d < start) continue;
+          if (buildMissions(plan, habits, d).some((m) => m.key === key)) target++;
+        }
+        target = Math.max(1, target);
+      } else target = def.rule.n;
+      ev = { week, def, progress: 0, target, doneOn: null };
+      events.set(week, ev);
+    }
+    return ev;
+  };
 
   for (const day of eachDay(start, today)) {
     const records = completions.get(day);
@@ -239,7 +267,30 @@ export function computeGame(input: GameInput): GameState {
     const baseXp = frozen ? 0 : evald.baseXp * huntFactor;
     const boostXp = !frozen && evald.perfect ? Math.round(baseXp * boostRate) : 0;
     const checkinXp = checkedIn ? checkinBonus(checkinRun) : 0;
-    const gainedXp = Math.round(baseXp * multiplier) + boostXp + checkinXp;
+
+    // Mazmorra semanal.
+    let eventXp = 0;
+    const ev = eventOf(week);
+    if (!ev.doneOn) {
+      const r = ev.def.rule;
+      let add = 0;
+      if (r.kind === "perfect") add = !frozen && evald.perfect ? 1 : 0;
+      else if (r.kind === "qualify") add = rawQualifies ? 1 : 0;
+      else if (r.kind === "habit") add = !frozen && evald.missions.some((m) => m.mission.key === r.key && m.done) ? 1 : 0;
+      else if (r.kind === "records") add = frozen ? 0 : (recordsByDay.get(day)?.length ?? 0);
+      else {
+        const has = evald.missions.find((m) => m.mission.key === r.key);
+        if (has?.done) add = 1;
+        else if (has && frozen) ev.target = Math.max(1, ev.target - 1);
+      }
+      ev.progress += add;
+      if (ev.progress >= ev.target) {
+        ev.doneOn = day;
+        eventXp = EVENT_XP;
+        eventsWon++;
+      }
+    }
+    const gainedXp = Math.round(baseXp * multiplier) + boostXp + checkinXp + eventXp;
 
     let rescued = false;
     if (
@@ -348,6 +399,7 @@ export function computeGame(input: GameInput): GameState {
       hunt,
       huntFactor,
       boostRate,
+      eventXp,
     });
   }
 
@@ -379,6 +431,8 @@ export function computeGame(input: GameInput): GameState {
     huntUsedOn: huntWeeks.get(thisWeek) ?? null,
     alientoUsedOn: alientoWeeks.get(thisWeek) ?? null,
     rankHistory,
+    event: { ...eventOf(weekStart(today)) },
+    eventsWon,
   };
 }
 

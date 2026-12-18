@@ -6,6 +6,7 @@ import { StatusHeader } from "@/components/hud/StatusHeader";
 import { useDisplayRank } from "@/lib/rank/display";
 import { VOICE } from "@/lib/rank/voice";
 import { AscensionPanel, HuntCard } from "@/components/rank/AscensionPanel";
+import { EventCard, RankingCard } from "@/components/ranking/TodayCards";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
 import { Icon } from "@/components/ui/Icon";
@@ -53,6 +54,8 @@ export function TodayScreen() {
       </p>
       <AscensionPanel game={game} />
       <HuntCard game={game} />
+      <EventCard game={game} />
+      <RankingCard game={game} />
 
       <section className="mt-4" aria-labelledby="dia">
         <div className="flex items-end justify-between gap-3">

@@ -3,10 +3,10 @@
  * - Navegaciones: red primero con 3 s de margen; sin red, la copia guardada.
  * - Supabase y otros orígenes: no se tocan (la cola offline vive en IndexedDB).
  */
-const VERSION = "v6";
+const VERSION = "v7";
 const STATIC_CACHE = `ascenso-static-${VERSION}`;
 const PAGES_CACHE = `ascenso-pages-${VERSION}`;
-const PRECACHE = ["/", "/semana", "/progreso", "/entreno", "/personaje", "/ajustes", "/offline", "/manifest.webmanifest", "/icons/192", "/icons/512",
+const PRECACHE = ["/", "/semana", "/progreso", "/entreno", "/personaje", "/ranking", "/ajustes", "/offline", "/manifest.webmanifest", "/icons/192", "/icons/512",
   "/missions/gimnasio.webp", "/missions/running.webp", "/missions/lectura.webp",
   "/missions/flexiones.webp", "/missions/estiramientos.webp", "/missions/postura.webp",
   "/missions/dormir.webp", "/missions/agua.webp"];
@@ -108,6 +108,8 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       icon: "/icons/192",
       badge: "/icons/192",
+      tag: data.tag || "ascenso",
+      renotify: true,
       data: { url: data.url || "/" },
     }),
   );
@@ -115,5 +117,15 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data?.url || "/"));
+  const url = event.notification.data?.url || "/";
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        if ("navigate" in open) await open.navigate(url);
+      } else await self.clients.openWindow(url);
+    })(),
+  );
 });

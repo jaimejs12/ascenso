@@ -6,7 +6,7 @@ Todo el código está en `src/lib/game/`. Son funciones puras y tienen tests en 
 
 - La base de datos solo guarda **hechos**: qué misión marcaste, qué día y con qué valor (tabla `completions`).
 - El XP, el nivel, la racha y las penalizaciones **se recalculan** siempre a partir de esos hechos con `computeGame()`. Así, aunque algo se sincronice tarde desde el modo offline, el resultado es siempre el mismo.
-- **Un día** = una fecha de calendario en `Europe/Madrid`. El día cambia a medianoche de Madrid, también con los cambios de hora.
+- **Un día** = una fecha de calendario en `Europe/Madrid`. El día de juego cambia a las **04:00** de Madrid (lo hecho entre 00:00 y 03:59 cuenta para el día anterior), también con los cambios de hora.
 
 ## Misiones del día (`missions.ts`)
 
@@ -156,7 +156,7 @@ Para conquistarlo hay que aceptar la **prueba de ascenso** (botón en Hoy) y sup
 - Los 7 días son los primeros 7 días **no** de baja desde que la aceptas (hoy incluido).
 - Un día cerrado que no cumple rompe la prueba. Se puede reintentar al día siguiente.
 - "Segundo aliento" **no** salva un día de prueba.
-- La prueba se supera el 7.º día en cuanto se cumple todo (no hace falta esperar a medianoche).
+- La prueba se supera el 7.º día en cuanto se cumple todo (no hace falta esperar al cambio de día).
 
 Habilidades (se activan el día siguiente a conquistar el rango y se acumulan):
 
@@ -197,3 +197,33 @@ S no es alcanzable en los 6 meses del plan: es el objetivo de después.
 
 Calibradas con la simulación: con 6 meses perfectos se llega a Maestro en casi todas
 (1880 páginas, 5640 flexiones, ~387 t, ~476 km, 174 récords); con un 90 % se queda en Oro/Plata.
+
+## Fase 4 · Clasificación, clanes y mazmorras
+
+### Rivales
+29 cazadores ficticios + tú = 30. El día t (0…188) de la temporada (18-dic-2026 → 24-jun-2027, T = 189):
+
+    XPᵢ(t) = Kᵢ · P(t) · (1 + Sᵢ · (1 − (t+1)/T))
+
+- `P(t)`: XP acumulado de una temporada perfecta (tabla fija `season-curve.ts`, 112.118 XP) + 150/7 XP por día de mazmorras (≈ 116.168 al final).
+- `Kᵢ` = 0,955 · 0,9 · 0,81 · 0,78 · … · 0,06: fracción de la temporada perfecta con la que acaba cada rival.
+- `Sᵢ` = estilo, rota entre [0,5 · −0,25 · 0,35 · 0,1 · 0,6 · −0,2 · 0,25 · 0 · 0,45 · −0,3]: positivo = arranca fuerte y se desinfla; negativo = remonta al final.
+- Tu XP de temporada = Σ (XP ganado − penalizaciones) de los días de la temporada.
+
+Puesto final simulado (semillas 7/11/23):
+
+| Cumplimiento | Puesto final |
+|---|---|
+| 100 % | 1 (nº 2 en los meses 3–5; el 1 llega en junio) |
+| 97 % | 2–3 |
+| 95 % | 3–4 |
+| 90 % | 4–7 |
+| 85 % | 7–9 |
+| 80 % | 9–13 |
+| 70 % | 12 |
+
+### Clanes
+5 clanes de 6; puntuación = media de XP de sus miembros. Tus 5 compañeros son de media tabla (K 0,57 · 0,54 · 0,42 · 0,27 · 0,24): tu clan acaba 1º solo con temporada perfecta, 2º al 95 % y último al 70 %.
+
+### Mazmorras (reto semanal, lunes–domingo)
+Rotan cada semana: 3 días perfectos · todos los gimnasios · agua 6/7 · todas las carreras · 2 récords · lectura 6/7 · 6 días cumplidos. Recompensa **+150 XP** el día en que se completa (incluida en el XP del día). Un día de baja (congelado) no cuenta, pero en "todos los entrenos" descuenta ese entreno del objetivo.

@@ -6,6 +6,7 @@ import { pushNotice } from "@/lib/feedback/notices";
 import { STAT_KEYS, type StatKey } from "@/lib/game/config";
 import type { Habit, HabitInput } from "@/lib/game/types";
 import { DemoLab } from "@/components/dev/DemoLab";
+import { NotificationsSection } from "@/components/settings/NotificationsSection";
 import { saveHabits, signOut, useStore } from "@/lib/store/game-store";
 import { addDays, madridDay } from "@/lib/time/madrid";
 
@@ -217,6 +218,8 @@ export function SettingsScreen() {
           </div>
         ))}
       </div>
+
+      <NotificationsSection />
 
       <DemoLab />
 

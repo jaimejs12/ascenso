@@ -89,4 +89,4 @@ El service worker solo se registra en producción (`npm run build && npm start`)
 - "Leer" abre un contador y "Dormir" un formulario.
 - Domingo: la Recuperación aparece hecha.
 - Semana: navega hasta la semana 7 (descarga) y verás los entrenos como opcionales.
-- Al cambiar de día (medianoche de Madrid), ayer queda cerrado. Si no lo cumpliste, Hoy te ofrece usar un congelador.
+- Al cambiar de día (04:00 de Madrid), ayer queda cerrado. Si no lo cumpliste, Hoy te ofrece usar un congelador.

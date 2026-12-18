@@ -35,10 +35,19 @@ export function setClockOverride(day: DayKey | null): void {
   clockOverride = day;
 }
 
-/** Día de Madrid al que pertenece un instante (sin argumento: hoy). */
+/**
+ * Hora (Madrid) a la que cambia el día de juego. Lo que haces entre las 00:00
+ * y las 03:59 cuenta para el día anterior (p. ej. leer en la cama).
+ */
+export const DAY_START_HOUR = 4;
+
+/** Día de juego al que pertenece un instante (sin argumento: hoy). */
 export function madridDay(instant?: Date): DayKey {
   if (!instant && clockOverride) return clockOverride;
-  return madridFormatter.format(instant ?? new Date()) as DayKey;
+  const at = instant ?? new Date();
+  const date = madridFormatter.format(at) as DayKey;
+  const hour = Number(madridTimeFormatter.format(at).slice(0, 2));
+  return hour < DAY_START_HOUR ? addDays(date, -1) : date;
 }
 
 /** Hora local de Madrid "HH:MM" de un instante. */
@@ -75,11 +84,11 @@ export function* eachDay(from: DayKey, toInclusive: DayKey): Generator<DayKey> {
   for (let d = from; d <= toInclusive; d = addDays(d, 1)) yield d;
 }
 
-/** Milisegundos hasta la próxima medianoche de Madrid. */
-export function msUntilMadridMidnight(now: Date = new Date()): number {
+/** Milisegundos hasta el próximo cambio de día de juego (04:00 de Madrid). */
+export function msUntilDayChange(now: Date = new Date()): number {
   const today = madridDay(now);
   const tomorrow = addDays(today, 1);
-  // Busca el primer instante cuyo día de Madrid sea "mañana" (precisión de 1 min).
+  // Busca el primer instante cuyo día de juego sea "mañana" (precisión de 1 min).
   let lo = now.getTime();
   let hi = lo + 26 * 3_600_000;
   while (hi - lo > 60_000) {

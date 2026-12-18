@@ -36,6 +36,7 @@ export async function loadDemo(sc: Scenario): Promise<void> {
   await replaceLogsLocal(data.sets, data.runs);
   localStorage.setItem(DEMO_TODAY_KEY, data.today);
   localStorage.removeItem("ascenso:seenRank");
+  localStorage.removeItem("ascenso:lastPosition");
   window.location.reload();
 }
 
@@ -44,5 +45,6 @@ export async function clearDemo(): Promise<void> {
   await Promise.all([clearLocal(), clearLogs()]);
   localStorage.removeItem(DEMO_TODAY_KEY);
   localStorage.removeItem("ascenso:seenRank");
+  localStorage.removeItem("ascenso:lastPosition");
   window.location.reload();
 }

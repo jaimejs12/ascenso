@@ -58,7 +58,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo menos estáticos, iconos, manifest y service worker.
-    "/((?!_next/static|_next/image|icons|missions|sounds|sw.js|manifest.webmanifest|favicon.ico|.*\\.(?:png|svg|ico|webp|txt)$).*)",
+    // Todo menos estáticos, iconos, manifest, service worker y la tarea programada (lleva su propio secreto).
+    "/((?!_next/static|_next/image|api/cron|icons|missions|sounds|sw.js|manifest.webmanifest|favicon.ico|.*\\.(?:png|svg|ico|webp|txt)$).*)",
   ],
 };

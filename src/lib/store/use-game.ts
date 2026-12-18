@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { computeGame, indexCompletions, type GameState } from "@/lib/game/engine";
-import { asDayKey, madridDay, msUntilMadridMidnight, type DayKey } from "@/lib/time/madrid";
+import { asDayKey, madridDay, msUntilDayChange, type DayKey } from "@/lib/time/madrid";
 import { cachedRecordHits } from "@/lib/training/logic";
 import { useLogs } from "@/lib/training/store";
 import { useStore } from "./game-store";
 
-/** Día de Madrid actual; se actualiza solo a medianoche. */
+/** Día de Madrid actual; se actualiza solo al cambiar de día (04:00). */
 export function useMadridToday(): DayKey {
   const [today, setToday] = useState<DayKey>(() => madridDay());
   useEffect(() => {
@@ -16,7 +16,7 @@ export function useMadridToday(): DayKey {
       timer = setTimeout(() => {
         setToday(madridDay());
         schedule();
-      }, msUntilMadridMidnight() + 1000);
+      }, msUntilDayChange() + 1000);
     };
     schedule();
     const onVisible = () => {
