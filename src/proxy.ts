@@ -4,6 +4,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = [
   "/login",
+  "/auth",
   "/offline",
   ...(process.env.NEXT_PUBLIC_PREVIEW === "1" ? ["/preview"] : []),
 ];

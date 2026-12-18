@@ -20,9 +20,14 @@ Qué incluye esta fase:
    - Email activado.
    - **Confirm email**: activado.
    - **Email OTP Length**: 6.
-4. **Authentication → Emails → Magic Link:** cambia la plantilla para que envíe el **código** en vez del enlace. En iOS, el enlace abriría Safari y no la app instalada.
+4. **Authentication → Emails:** cambia **dos** plantillas, **Confirm signup** (se usa la primera vez, cuando tu usuario aún no existe) y **Magic Link** (todas las demás veces). Así envían el **código**: en iOS, el enlace abriría Safari y no la app instalada. Deja también un enlace de respaldo que funciona en el navegador.
    - Asunto: `Tu código de Ascenso`
-   - Cuerpo: `<p>Tu código: <strong>{{ .Token }}</strong></p><p>Caduca en 1 hora.</p>`
+   - Cuerpo (el mismo en las dos):
+     ```html
+     <p>Tu código: <strong>{{ .Token }}</strong></p>
+     <p>Caduca en 1 hora.</p>
+     <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">O entra con este enlace (solo en el navegador)</a></p>
+     ```
 5. **Authentication → URL Configuration → Site URL:** la URL de Vercel, por ejemplo `https://ascenso-xxx.vercel.app`.
 6. **Tras tu primer login**, desactiva los registros nuevos: **Authentication → Sign In / Providers → "Allow new users to sign up" = off**. A partir de ahí nadie más puede crear cuenta, aunque conozca la URL. Además, el servidor solo envía códigos a `ALLOWED_EMAIL` y RLS limita cada fila a tu usuario.
 7. Copia la **Project URL** y la **anon public key** desde **Project Settings → API**.
