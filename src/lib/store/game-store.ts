@@ -7,6 +7,7 @@ import type { Completion, CompletionValue, Habit } from "@/lib/game/types";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { asDayKey, madridDay, type DayKey } from "@/lib/time/madrid";
+import { clearLogs, initLogs, onLogsChanged, pendingLogs, syncLogs } from "@/lib/training/store";
 import {
   ackOutbox,
   clearLocal,
@@ -84,6 +85,8 @@ export function enterPreview(patch: Partial<StoreState>): void {
 export function initStore(): Promise<void> {
   initPromise ??= (async () => {
     try {
+      void initLogs();
+      onLogsChanged(() => void sync());
       const [completions, profile, plan, habits, userId, lastSyncAt, outbox] = await Promise.all([
         loadCompletions(),
         kvGet<Profile>("profile"),
@@ -180,7 +183,7 @@ async function doSync(): Promise<void> {
     const { data: auth } = await sb.auth.getUser();
     const userId = auth.user?.id;
     if (!userId) return;
-    if (state.userId && state.userId !== userId) await clearLocal();
+    if (state.userId && state.userId !== userId) await Promise.all([clearLocal(), clearLogs()]);
     await kvSet("userId", userId);
     set({ userId });
 
@@ -230,8 +233,11 @@ async function doSync(): Promise<void> {
       kvSet("plan", plan),
       kvSet("lastSyncAt", lastSyncAt),
     ]);
-    const pending = (await loadOutbox()).length;
-    set({ profile, habits, plan, completions, lastSyncAt, pending, online: true });
+    set({ profile, habits, plan, completions, lastSyncAt, online: true });
+
+    // 3) Series y carreras (cola propia, descarga incremental).
+    await syncLogs(sb, userId);
+    set({ pending: (await loadOutbox()).length + (await pendingLogs()) });
   } catch (e) {
     console.warn("[sync]", e);
   } finally {
@@ -273,7 +279,7 @@ export async function saveHabits(habits: Habit[]): Promise<void> {
 
 export async function signOut(): Promise<void> {
   await supabaseBrowser().auth.signOut();
-  await clearLocal();
+  await Promise.all([clearLocal(), clearLogs()]);
   initPromise = null;
   // Recarga completa a propósito: vacía el estado en memoria del store.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination

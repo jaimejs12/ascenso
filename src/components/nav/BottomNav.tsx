@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 const ITEMS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/", label: "Hoy", icon: "today" },
   { href: "/semana", label: "Semana", icon: "calendar" },
+  { href: "/progreso", label: "Progreso", icon: "chart" },
   { href: "/ajustes", label: "Ajustes", icon: "settings" },
 ];
 

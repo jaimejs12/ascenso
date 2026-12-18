@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { StatusHeader } from "@/components/hud/StatusHeader";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
@@ -11,7 +12,7 @@ import { dayPlan } from "@/lib/plan";
 import { activateFreezer, cancelFreezer, ensureCheckin, recordMission } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/game-store";
 import { useGame } from "@/lib/store/use-game";
-import { addDays, diffDays, asDayKey, formatDayEs } from "@/lib/time/madrid";
+import { addDays, diffDays, asDayKey, formatDayEs, type DayKey } from "@/lib/time/madrid";
 
 export function TodayScreen() {
   const game = useGame();
@@ -151,6 +152,9 @@ export function TodayScreen() {
         </div>
       )}
 
+      <NextWorkout today={today} />
+      <NextRun today={today} onOpenToday={() => setOpenKey("run")} />
+
       {open && (
         <MissionSheet
           status={open}
@@ -189,5 +193,119 @@ function DayRing({ done, total }: { done: number; total: number }) {
         {done}/{total}
       </span>
     </div>
+  );
+}
+
+/** Busca el primer día (desde hoy, 2 semanas vista) que cumple la condición. */
+function nextDay(today: DayKey, test: (d: DayKey) => boolean): DayKey | null {
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(today, i);
+    if (test(d)) return d;
+  }
+  return null;
+}
+
+/** Tarjeta con ilustración de fondo (mismo estilo que las misiones). */
+function ArtCard({
+  art,
+  label,
+  title,
+  detail,
+  action,
+  accent,
+}: {
+  art: { src: string; position: string };
+  label: string;
+  title: string;
+  detail: string;
+  action: string | null;
+  accent: string;
+}) {
+  return (
+    <span
+      className="sys-panel sys-accent relative flex min-h-[136px] items-end gap-3 overflow-hidden pb-4 pl-5 pr-4 pt-10"
+      style={{ ["--accent" as string]: accent }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- fondo decorativo, ya optimizado y cacheado offline */}
+      <img
+        src={art.src}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 size-full scale-[1.02] object-cover opacity-90"
+        style={{ objectPosition: art.position }}
+      />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void via-void/75 to-void/5" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-void/70 via-transparent to-transparent" />
+      <span className="relative min-w-0 flex-1 [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]">
+        <span className="sys-label block text-[11px]" style={{ color: accent }}>
+          {label}
+        </span>
+        <span className="mt-1 block text-2xl font-black leading-tight">{title}</span>
+        <span className="mt-1 block text-sm text-ink/80">{detail}</span>
+      </span>
+      {action && (
+      <span
+        className="relative shrink-0 border bg-void/60 px-3 py-2 font-display text-[11px] tracking-[0.12em] backdrop-blur-sm"
+        style={{ color: accent, borderColor: accent }}
+      >
+        {action}
+      </span>
+      )}
+    </span>
+  );
+}
+
+/** Acceso directo al entreno de hoy o al próximo (para prepararlo o revisarlo). */
+function NextWorkout({ today }: { today: DayKey }) {
+  const plan = useStore((s) => s.plan);
+  const gymDone = useStore((s) => s.completions.some((c) => c.day === today && c.key === "gym" && c.done));
+  const day = nextDay(today, (d) => dayPlan(plan, d).gym !== null);
+  if (!day) return null;
+  const session = dayPlan(plan, day).gym;
+  const isToday = day === today;
+  return (
+    <Link href={`/entreno?d=${day}`} className="mt-6 block active:scale-[0.99]">
+      <ArtCard
+        art={{ src: "/missions/gimnasio.webp", position: "50% 22%" }}
+        label={isToday ? "Entreno de hoy" : "Próximo entreno"}
+        title={session?.name ?? "Gimnasio"}
+        detail={isToday ? `${session?.exercises.length ?? 0} ejercicios · ~${session?.durationMin ?? 60} min` : formatDayEs(day)}
+        action={isToday ? (gymDone ? "VER" : "EMPEZAR") : "VER SESIÓN"}
+        accent="var(--color-arc)"
+      />
+    </Link>
+  );
+}
+
+const RUN_TYPE: Record<string, string> = { suave: "Rodaje suave", calidad: "Calidad", larga: "Tirada larga", test: "Test" };
+
+/** La carrera de hoy o la próxima. Hoy abre la misión para registrarla. */
+function NextRun({ today, onOpenToday }: { today: DayKey; onOpenToday: () => void }) {
+  const plan = useStore((s) => s.plan);
+  const runDone = useStore((s) => s.completions.some((c) => c.day === today && c.key === "run" && c.done));
+  const day = nextDay(today, (d) => dayPlan(plan, d).run !== null);
+  if (!day) return null;
+  const run = dayPlan(plan, day).run;
+  if (!run) return null;
+  const isToday = day === today;
+  const card = (
+    <ArtCard
+      art={{ src: "/missions/running.webp", position: "50% 28%" }}
+      label={isToday ? "Carrera de hoy" : "Próxima carrera"}
+      title={RUN_TYPE[run.type] ?? "Carrera"}
+      detail={isToday ? run.desc : `${formatDayEs(day)} · ${run.desc}`}
+      action={isToday ? (runDone ? "VER" : "REGISTRAR") : null}
+      accent="var(--color-ok)"
+    />
+  );
+  return isToday ? (
+    <button type="button" onClick={onOpenToday} className="mt-3 block w-full text-left active:scale-[0.99]">
+      {card}
+    </button>
+  ) : (
+    <div className="mt-3">{card}</div>
   );
 }

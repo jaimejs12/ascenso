@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { SystemLayer } from "@/components/feedback/SystemLayer";
 import { BottomNav } from "@/components/nav/BottomNav";
+import { RestTimerBar } from "@/components/training/RestTimerBar";
 import { Icon } from "@/components/ui/Icon";
 import { initStore, useStore } from "@/lib/store/game-store";
 
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </p>
       )}
 
+      {status === "ready" && <RestTimerBar />}
       <SystemLayer />
       <BottomNav />
     </div>

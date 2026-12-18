@@ -48,7 +48,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = "
   osc.stop(a.currentTime + start + dur + 0.05);
 }
 
-export type FxKind = "complete" | "undo" | "perfect" | "levelup" | "penalty";
+export type FxKind = "complete" | "undo" | "perfect" | "levelup" | "penalty" | "rest" | "record";
 
 const PATTERNS: Record<FxKind, { notes: Array<[number, number, number]>; vibrate: number[] }> = {
   complete: { notes: [[880, 0, 0.12], [1320, 0.07, 0.18]], vibrate: [18] },
@@ -59,6 +59,11 @@ const PATTERNS: Record<FxKind, { notes: Array<[number, number, number]>; vibrate
     vibrate: [30, 50, 30, 50, 80],
   },
   penalty: { notes: [[330, 0, 0.2], [247, 0.15, 0.3]], vibrate: [60] },
+  rest: { notes: [[988, 0, 0.14], [988, 0.22, 0.14], [1318, 0.44, 0.3]], vibrate: [200, 120, 200, 120, 400] },
+  record: {
+    notes: [[784, 0, 0.14], [988, 0.1, 0.14], [1175, 0.2, 0.14], [1568, 0.3, 0.45]],
+    vibrate: [30, 40, 30, 40, 120],
+  },
 };
 
 export function playFx(kind: FxKind, prefs: FxPrefs = loadFxPrefs()) {
