@@ -28,6 +28,18 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
+  // Enlaces de email que aterrizan en otra ruta (p. ej. la Site URL): reenviarlos
+  // a quien sabe canjearlos en vez de perder el token al ir a /login.
+  if (!data?.claims && !path.startsWith("/auth/")) {
+    const params = request.nextUrl.searchParams;
+    const target = params.has("code") ? "/auth/callback" : params.has("token_hash") ? "/auth/confirm" : null;
+    if (target) {
+      const url = request.nextUrl.clone();
+      url.pathname = target;
+      return NextResponse.redirect(url);
+    }
+  }
+
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

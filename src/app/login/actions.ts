@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -19,10 +20,17 @@ export async function requestCode(rawEmail: string): Promise<RequestCodeResult> 
   if (!allowed) return { ok: false, error: "Falta ALLOWED_EMAIL en el servidor." };
   if (parsed.data !== allowed) return { ok: true };
 
+  // Si el email trae enlace (plantilla por defecto), que vuelva a /auth/callback
+  // para canjear el código PKCE en este mismo navegador.
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const emailRedirectTo = host ? `${proto}://${host}/auth/callback` : undefined;
+
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, emailRedirectTo },
   });
   if (error) {
     console.error("[auth] signInWithOtp", error.status, error.code, error.message);

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LoginError } from "./LoginError";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Entrar · Ascenso" };
@@ -12,6 +14,9 @@ export default function LoginPage() {
         <br />
         <span className="text-dim">Tus misiones de hoy te esperan.</span>
       </h1>
+      <Suspense fallback={null}>
+        <LoginError />
+      </Suspense>
       <LoginForm />
     </main>
   );
