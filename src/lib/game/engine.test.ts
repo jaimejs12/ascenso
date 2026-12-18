@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PLAN, dayPlan } from "@/lib/plan";
 import { addDays, asDayKey, eachDay, type DayKey } from "@/lib/time/madrid";
 import { DEFAULT_HABITS } from "./defaults";
-import { checkinBonus, computeGame, indexCompletions, penaltyFor, streakMultiplier } from "./engine";
+import {
+  checkinBonus,
+  computeGame,
+  indexCompletions,
+  nextStreakTier,
+  penaltyFor,
+  remainingTodayXp,
+  streakMultiplier,
+} from "./engine";
 import { levelForXp, rankForLevel, xpToReach } from "./levels";
 import { bedtimeDelayMin, buildMissions } from "./missions";
 import { CHECKIN_KEY, FREEZE_KEY, type Completion } from "./types";
@@ -196,5 +204,32 @@ describe("computeGame", () => {
     expect(run("2027-01-04", addDays(D("2027-01-04"), 3), comps)).toEqual(
       run("2027-01-04", addDays(D("2027-01-04"), 3), comps),
     );
+  });
+});
+
+describe("XP pendiente y tramos", () => {
+  it("lo que queda por ganar baja a 0 al completar el día", () => {
+    const day = D("2027-01-04");
+    const empty = run("2027-01-04", "2027-01-04", [done(day, CHECKIN_KEY)]);
+    expect(remainingTodayXp(empty.today)).toBeGreaterThan(0);
+    const full = run("2027-01-04", "2027-01-04", perfectDay(day));
+    expect(remainingTodayXp(full.today)).toBe(0);
+    expect(empty.totalXp + remainingTodayXp(empty.today)).toBe(full.totalXp);
+  });
+  it("siguiente tramo de racha", () => {
+    expect(nextStreakTier(0)).toEqual({ days: 3, multiplier: 1.1 });
+    expect(nextStreakTier(10)).toEqual({ days: 14, multiplier: 1.35 });
+    expect(nextStreakTier(40)).toBeNull();
+  });
+});
+
+describe("misiones nuevas por defecto", () => {
+  it("añade las que faltan sin duplicar ni tocar las editadas", async () => {
+    const { DEFAULT_HABITS, withDefaultHabits } = await import("./defaults");
+    const old = DEFAULT_HABITS.filter((h) => h.id !== "agua").map((h) => (h.id === "lectura" ? { ...h, target: 20 } : h));
+    const merged = withDefaultHabits(old);
+    expect(merged.map((h) => h.id).sort()).toEqual(DEFAULT_HABITS.map((h) => h.id).sort());
+    expect(merged.find((h) => h.id === "lectura")?.target).toBe(20);
+    expect(withDefaultHabits(merged)).toHaveLength(merged.length);
   });
 });

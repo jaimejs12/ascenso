@@ -61,11 +61,11 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line-bright" aria-hidden="true" />
         <p className="sys-tag">[SISTEMA] MISIÓN</p>
         <div className="mt-2 flex items-start gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-line-bright bg-deep text-arc">
+          <span className="grid size-12 shrink-0 place-items-center rounded-[3px] border border-line-bright bg-deep text-arc">
             <Icon name={missionIcon(mission)} className="size-7" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-2xl font-semibold leading-tight">{mission.title}</h2>
+            <h2 className="font-display text-lg leading-snug">{mission.title}</h2>
             <p className="text-dim">{mission.subtitle}</p>
           </div>
         </div>
@@ -121,14 +121,17 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                 </output>
                 <StepButton label="Sumar" onClick={() => setCount((c) => c + 1)}>+</StepButton>
               </div>
-              <p className="num text-dim">Objetivo: {h.target}</p>
+              <p className="num text-dim">
+                Objetivo: {h.target}
+                {h.id === "agua" ? " vasos de 250 ml" : ""}
+              </p>
               <div className="flex gap-2">
-                {[5, 10].map((n) => (
+                {(h.id === "agua" ? [2] : [5, 10]).map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setCount((c) => c + n)}
-                    className="num h-11 rounded-lg border border-line px-4 text-dim active:scale-95"
+                    className="num h-11 rounded-[3px] border border-line px-4 text-dim active:scale-95"
                   >
                     +{n}
                   </button>
@@ -136,7 +139,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                 <button
                   type="button"
                   onClick={() => setCount(h.target ?? 1)}
-                  className="h-11 rounded-lg border border-arc/50 px-4 text-arc active:scale-95"
+                  className="h-11 rounded-[3px] border border-arc/50 px-4 text-arc active:scale-95"
                 >
                   Objetivo
                 </button>
@@ -152,7 +155,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                   type="time"
                   value={bedtime}
                   onChange={(e) => setBedtime(e.target.value)}
-                  className="num h-14 rounded-xl border border-line bg-deep px-3 text-xl outline-none focus:border-arc"
+                  className="num h-14 rounded-[3px] border border-line bg-deep px-3 text-xl outline-none focus:border-arc"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
@@ -165,7 +168,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                   step={0.25}
                   value={hours}
                   onChange={(e) => setHours(Number(e.target.value))}
-                  className="num h-14 rounded-xl border border-line bg-deep px-3 text-xl outline-none focus:border-arc"
+                  className="num h-14 rounded-[3px] border border-line bg-deep px-3 text-xl outline-none focus:border-arc"
                 />
               </label>
               <p className={`col-span-2 text-sm ${sleepOk ? "text-ok" : "text-warn"}`}>
@@ -181,7 +184,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
           <button
             type="button"
             onClick={() => ref.current?.close()}
-            className="h-14 flex-1 rounded-xl border border-line text-dim active:scale-[0.98]"
+            className="h-14 flex-1 rounded-[3px] border border-line text-dim active:scale-[0.98]"
           >
             Cerrar
           </button>
@@ -193,7 +196,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                   saveValue();
                   ref.current?.close();
                 }}
-                className="h-14 flex-[2] rounded-xl bg-arc font-semibold text-void shadow-sys active:scale-[0.98]"
+                className="h-14 flex-[2] rounded-[3px] bg-arc font-semibold text-void shadow-sys active:scale-[0.98]"
               >
                 Guardar
               </button>
@@ -204,7 +207,7 @@ export function MissionSheet({ status, day, plan, onClose, onSave }: Props) {
                   onSave(!done, null);
                   ref.current?.close();
                 }}
-                className={`h-14 flex-[2] rounded-xl font-semibold active:scale-[0.98] ${
+                className={`h-14 flex-[2] rounded-[3px] font-semibold active:scale-[0.98] ${
                   done ? "border border-bad/50 text-bad" : "bg-arc text-void shadow-sys"
                 }`}
               >
@@ -223,7 +226,7 @@ function StepButton({ label, onClick, children }: { label: string; onClick: () =
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-16 place-items-center rounded-2xl border border-line-bright bg-deep text-3xl text-arc active:scale-90"
+      className="grid size-16 place-items-center rounded-[3px] border border-line-bright bg-deep text-3xl text-arc active:scale-90"
     >
       {children}
     </button>

@@ -3,10 +3,13 @@
  * - Navegaciones: red primero con 3 s de margen; sin red, la copia guardada.
  * - Supabase y otros orígenes: no se tocan (la cola offline vive en IndexedDB).
  */
-const VERSION = "v1";
+const VERSION = "v3";
 const STATIC_CACHE = `ascenso-static-${VERSION}`;
 const PAGES_CACHE = `ascenso-pages-${VERSION}`;
-const PRECACHE = ["/", "/semana", "/ajustes", "/offline", "/manifest.webmanifest", "/icons/192", "/icons/512"];
+const PRECACHE = ["/", "/semana", "/ajustes", "/offline", "/manifest.webmanifest", "/icons/192", "/icons/512",
+  "/missions/gimnasio.webp", "/missions/running.webp", "/missions/lectura.webp",
+  "/missions/flexiones.webp", "/missions/estiramientos.webp", "/missions/postura.webp",
+  "/missions/dormir.webp", "/missions/agua.webp"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -68,7 +71,8 @@ async function cacheFirst(request) {
 
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(STATIC_CACHE);
-  const hit = await cache.match(request);
+  // Busca en todas las cachés: las imágenes se precargan al instalar.
+  const hit = await caches.match(request);
   const fresh = fetch(request)
     .then((response) => {
       if (response.ok) void cache.put(request, response.clone());
@@ -88,7 +92,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request));
   } else if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
-  } else if (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
+  } else if (url.pathname.startsWith("/icons/") || url.pathname.startsWith("/missions/") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(staleWhileRevalidate(request));
   } else if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) {
     // Navegación del cliente de Next: red, y si no hay, que Next haga navegación completa.

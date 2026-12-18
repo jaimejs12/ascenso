@@ -1,7 +1,7 @@
 import type { Habit } from "./types";
 
 /** Misiones fijas iniciales (editables en Ajustes). */
-export const DEFAULT_HABITS: Habit[] = [
+export const DEFAULT_HABITS: Habit[] = ([
   {
     id: "sueno",
     title: "Dormir a mi hora",
@@ -72,4 +72,29 @@ export const DEFAULT_HABITS: Habit[] = [
     activeUntil: null,
     sort: 50,
   },
-];
+  {
+    id: "agua",
+    title: "Beber agua",
+    subtitle: "10 vasos de 250 ml (2,5 L), mejor entre horas que en las comidas",
+    xp: 20,
+    stats: ["disciplina"],
+    input: "count",
+    target: 10,
+    bedtime: null,
+    toleranceMin: null,
+    // Misión añadida después del arranque: no cuenta para días anteriores.
+    activeFrom: "2026-12-18",
+    activeUntil: null,
+    sort: 15,
+  },
+] satisfies Habit[]).sort((a, b) => a.sort - b.sort);
+
+/** Misiones por defecto que aún no tiene el usuario (añadidas en versiones nuevas). */
+export function missingDefaultHabits(habits: readonly Habit[]): Habit[] {
+  const ids = new Set(habits.map((h) => h.id));
+  return DEFAULT_HABITS.filter((h) => !ids.has(h.id));
+}
+
+export function withDefaultHabits(habits: readonly Habit[]): Habit[] {
+  return [...habits, ...missingDefaultHabits(habits)].sort((a, b) => a.sort - b.sort);
+}

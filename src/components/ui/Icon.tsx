@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 export type IconName =
   | "barbell"
+  | "drop"
   | "run"
   | "moon"
   | "spine"
@@ -26,6 +27,7 @@ const PATHS: Record<IconName, string> = {
   stretch: "M12 4a1.5 1.5 0 1 0 0 .01M4 9l8 2 8-2M12 11v4l-4 6M12 15l4 6",
   book: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15ZM4 20.5A2.5 2.5 0 0 0 6.5 23H20",
   pushup: "M4 18h16M6 14l6-3 6 1M18 12v6M6 14v4M7 10a1.5 1.5 0 1 0 0 .01",
+  drop: "M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5Z",
   bed: "M3 18v-8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M6.5 11.5a1.5 1.5 0 1 0 0 .01",
   flame: "M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.5 2 3 0-3 .5-5.5.5-8Z",
   snow: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5",

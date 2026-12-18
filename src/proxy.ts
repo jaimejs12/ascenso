@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { LOCAL_MODE } from "@/lib/local-mode";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 const PUBLIC_PATHS = [
@@ -11,6 +12,12 @@ const PUBLIC_PATHS = [
 
 /** Refresca la sesión de Supabase y manda a /login si no hay usuario. */
 export async function proxy(request: NextRequest) {
+  // Modo local (solo `next dev`): sin login.
+  if (LOCAL_MODE) {
+    if (request.nextUrl.pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -52,6 +59,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Todo menos estáticos, iconos, manifest y service worker.
-    "/((?!_next/static|_next/image|icons|sounds|sw.js|manifest.webmanifest|favicon.ico|.*\\.(?:png|svg|ico|webp|txt)$).*)",
+    "/((?!_next/static|_next/image|icons|missions|sounds|sw.js|manifest.webmanifest|favicon.ico|.*\\.(?:png|svg|ico|webp|txt)$).*)",
   ],
 };

@@ -23,10 +23,10 @@ export function SystemLayer() {
         {notices.map((n) => (
           <div
             key={n.id}
-            className={`animate-rise rounded-xl border bg-deep/95 px-4 py-3 shadow-sys-strong backdrop-blur ${TONES[n.tone]}`}
+            className={`animate-rise rounded-[3px] border bg-deep/95 px-4 py-3 shadow-sys-strong backdrop-blur ${TONES[n.tone]}`}
           >
-            <p className="text-xs font-semibold tracking-[0.08em]">[SISTEMA] {n.title}</p>
-            {n.body && <p className="num mt-0.5 text-sm text-ink">{n.body}</p>}
+            <p className="font-display text-[10px] tracking-[0.14em]">[SISTEMA] {n.title.toUpperCase()}</p>
+            {n.body && <p className="num mt-1 text-[15px] text-ink">{n.body}</p>}
           </div>
         ))}
       </div>
@@ -57,7 +57,7 @@ function LevelUpOverlay({ level, rank }: { level: number; rank: string | null })
         <h2 id="levelup-title" className="mt-3 text-lg text-dim">
           Has subido de nivel
         </h2>
-        <p className="num levelup-number mt-2 bg-gradient-to-b from-white to-ether bg-clip-text text-8xl font-bold text-transparent">
+        <p className="num levelup-number mt-3 bg-gradient-to-b from-white to-ether bg-clip-text font-display text-7xl text-transparent">
           {level}
         </p>
         {rank && (
@@ -70,7 +70,7 @@ function LevelUpOverlay({ level, rank }: { level: number; rank: string | null })
           ref={btn}
           type="button"
           onClick={dismissLevelUp}
-          className="mt-6 h-12 w-full rounded-xl bg-ether font-semibold text-void active:scale-[0.98]"
+          className="mt-6 h-12 w-full rounded-[3px] bg-ether font-semibold text-void active:scale-[0.98]"
         >
           Continuar
         </button>

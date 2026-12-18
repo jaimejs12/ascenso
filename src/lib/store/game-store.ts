@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DEFAULT_HABITS } from "@/lib/game/defaults";
+import { DEFAULT_HABITS, missingDefaultHabits, withDefaultHabits } from "@/lib/game/defaults";
+import { LOCAL_MODE } from "@/lib/local-mode";
 import type { Completion, CompletionValue, Habit } from "@/lib/game/types";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -96,13 +97,24 @@ export function initStore(): Promise<void> {
         completions,
         profile: profile ?? null,
         plan: plan ? safePlan(plan) : DEFAULT_PLAN,
-        habits: habits ?? DEFAULT_HABITS,
+        habits: habits ? withDefaultHabits(habits) : DEFAULT_HABITS,
         userId: userId ?? null,
         lastSyncAt: lastSyncAt ?? null,
         pending: outbox.length,
         online: typeof navigator === "undefined" ? true : navigator.onLine,
         status: profile ? "ready" : "loading",
       });
+
+      if (LOCAL_MODE) {
+        const localProfile = profile ?? { startDay: madridDay(), displayName: "Local" };
+        await Promise.all([
+          kvSet("profile", localProfile),
+          kvSet("habits", habits ? withDefaultHabits(habits) : DEFAULT_HABITS),
+          kvSet("plan", plan ?? DEFAULT_PLAN),
+        ]);
+        set({ profile: localProfile, pending: 0, status: "ready" });
+        return;
+      }
 
       window.addEventListener("online", () => {
         set({ online: true });
@@ -150,7 +162,7 @@ async function bootstrapAccount(userId: string): Promise<void> {
 let syncing: Promise<void> | null = null;
 
 export function sync(): Promise<void> {
-  if (previewMode) return Promise.resolve();
+  if (previewMode || LOCAL_MODE) return Promise.resolve();
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     set({ online: false });
     return Promise.resolve();
@@ -199,7 +211,15 @@ async function doSync(): Promise<void> {
     const profile: Profile | null = profileRow
       ? { startDay: profileRow.start_day as string, displayName: profileRow.display_name as string }
       : null;
-    const habits = (habitsRes.data ?? []).map(habitFromRow);
+    let habits = (habitsRes.data ?? []).map(habitFromRow);
+    const missing = missingDefaultHabits(habits);
+    if (missing.length > 0) {
+      const { error } = await sb
+        .from("habits")
+        .upsert(missing.map((h) => habitToRow(h, userId)), { onConflict: "user_id,id", ignoreDuplicates: true });
+      if (error) throw error;
+      habits = withDefaultHabits(habits);
+    }
     const plan = planRes.data?.data ? safePlan(planRes.data.data) : DEFAULT_PLAN;
     const completions = await replaceCompletionsFromServer((compsRes.data ?? []).map(completionFromRow));
     const lastSyncAt = new Date().toISOString();
@@ -231,6 +251,11 @@ export async function setCompletion(
   set({ completions: [...others, c], pending: previewMode ? 0 : state.pending + 1 });
   if (previewMode) return;
   await putCompletionLocal(c);
+  if (LOCAL_MODE) {
+    await ackOutbox([c]);
+    set({ pending: 0 });
+    return;
+  }
   set({ pending: (await loadOutbox()).length });
   void sync();
 }

@@ -76,7 +76,7 @@ export function SettingsScreen() {
   return (
     <div className="pt-[calc(env(safe-area-inset-top)+16px)]">
       <p className="sys-tag">[SISTEMA] AJUSTES</p>
-      <h1 className="mt-1 text-3xl font-semibold">Misiones fijas</h1>
+      <h1 className="mt-2 font-display text-2xl">Misiones fijas</h1>
       <p className="mt-1 text-sm text-dim">
         Las altas y bajas cuentan desde hoy: nunca cambian días pasados.
       </p>
@@ -90,7 +90,7 @@ export function SettingsScreen() {
                 value={h.title}
                 maxLength={80}
                 onChange={(e) => update(h.id, { title: e.target.value })}
-                className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 text-lg font-semibold outline-none focus:border-line"
+                className="min-w-0 flex-1 rounded-[3px] border border-transparent bg-transparent px-1 text-lg font-semibold outline-none focus:border-line"
               />
               <Switch checked={isActive(h)} onChange={() => toggleActive(h)} label={`Activar ${h.title}`} />
             </div>
@@ -99,7 +99,7 @@ export function SettingsScreen() {
               value={h.subtitle}
               placeholder="Descripción corta"
               onChange={(e) => update(h.id, { subtitle: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-transparent bg-transparent px-1 text-sm text-dim outline-none focus:border-line"
+              className="mt-1 w-full rounded-[3px] border border-transparent bg-transparent px-1 text-sm text-dim outline-none focus:border-line"
             />
             <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <Field label={`XP (${XP_MIN}-${XP_MAX})`}>
@@ -110,7 +110,7 @@ export function SettingsScreen() {
                   max={XP_MAX}
                   value={h.xp}
                   onChange={(e) => update(h.id, { xp: clamp(Number(e.target.value), XP_MIN, XP_MAX) })}
-                  className="num h-11 w-full rounded-lg border border-line bg-deep px-3 outline-none focus:border-arc"
+                  className="num h-11 w-full rounded-[3px] border border-line bg-deep px-3 outline-none focus:border-arc"
                 />
               </Field>
               {h.input === "count" && (
@@ -121,7 +121,7 @@ export function SettingsScreen() {
                     min={1}
                     value={h.target ?? 1}
                     onChange={(e) => update(h.id, { target: Math.max(1, Number(e.target.value)) })}
-                    className="num h-11 w-full rounded-lg border border-line bg-deep px-3 outline-none focus:border-arc"
+                    className="num h-11 w-full rounded-[3px] border border-line bg-deep px-3 outline-none focus:border-arc"
                   />
                 </Field>
               )}
@@ -132,7 +132,7 @@ export function SettingsScreen() {
                       type="time"
                       value={h.bedtime ?? "00:00"}
                       onChange={(e) => update(h.id, { bedtime: e.target.value })}
-                      className="num h-11 w-full rounded-lg border border-line bg-deep px-3 outline-none focus:border-arc"
+                      className="num h-11 w-full rounded-[3px] border border-line bg-deep px-3 outline-none focus:border-arc"
                     />
                   </Field>
                   <Field label="Margen (min)">
@@ -143,7 +143,7 @@ export function SettingsScreen() {
                       max={120}
                       value={h.toleranceMin ?? 30}
                       onChange={(e) => update(h.id, { toleranceMin: clamp(Number(e.target.value), 0, 120) })}
-                      className="num h-11 w-full rounded-lg border border-line bg-deep px-3 outline-none focus:border-arc"
+                      className="num h-11 w-full rounded-[3px] border border-line bg-deep px-3 outline-none focus:border-arc"
                     />
                   </Field>
                 </>
@@ -162,7 +162,7 @@ export function SettingsScreen() {
                       onClick={() =>
                         update(h.id, { stats: on ? h.stats.filter((s) => s !== k) : [...h.stats, k] })
                       }
-                      className={`h-9 rounded-lg border px-2.5 text-xs ${
+                      className={`h-9 rounded-[3px] border px-2.5 text-xs ${
                         on ? "border-ether/60 bg-ether-soft/30 text-ether" : "border-line text-faint"
                       }`}
                     >
@@ -177,10 +177,10 @@ export function SettingsScreen() {
       </ul>
 
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => addHabit("check")} className="h-11 flex-1 rounded-lg border border-dashed border-line-bright text-sm text-dim">
+        <button type="button" onClick={() => addHabit("check")} className="h-11 flex-1 rounded-[3px] border border-dashed border-line-bright text-sm text-dim">
           + Misión de marcar
         </button>
-        <button type="button" onClick={() => addHabit("count")} className="h-11 flex-1 rounded-lg border border-dashed border-line-bright text-sm text-dim">
+        <button type="button" onClick={() => addHabit("count")} className="h-11 flex-1 rounded-[3px] border border-dashed border-line-bright text-sm text-dim">
           + Misión con cantidad
         </button>
       </div>
@@ -191,14 +191,14 @@ export function SettingsScreen() {
             type="button"
             disabled={saving}
             onClick={() => void save()}
-            className="h-14 w-full rounded-xl bg-arc font-semibold text-void shadow-sys-strong active:scale-[0.98] disabled:opacity-60"
+            className="h-14 w-full rounded-[3px] bg-arc font-semibold text-void shadow-sys-strong active:scale-[0.98] disabled:opacity-60"
           >
             {saving ? "Guardando…" : "Guardar cambios"}
           </button>
         </div>
       )}
 
-      <h2 className="mt-10 text-xl font-semibold">Efectos</h2>
+      <h2 className="mt-10 font-display text-base">Efectos</h2>
       <div className="sys-panel mt-3 divide-y divide-line">
         {(["sound", "haptics"] as const).map((k) => (
           <div key={k} className="flex items-center justify-between p-4">
@@ -217,13 +217,13 @@ export function SettingsScreen() {
         ))}
       </div>
 
-      <h2 className="mt-10 text-xl font-semibold">Cuenta</h2>
+      <h2 className="mt-10 font-display text-base">Cuenta</h2>
       <div className="sys-panel mt-3 p-4 text-sm text-dim">
         <p>
           Última sincronización:{" "}
           {lastSyncAt ? new Date(lastSyncAt).toLocaleString("es-ES", { timeZone: "Europe/Madrid" }) : "nunca"}
         </p>
-        <button type="button" onClick={() => void signOut()} className="mt-3 h-11 rounded-lg border border-bad/50 px-4 text-bad">
+        <button type="button" onClick={() => void signOut()} className="mt-3 h-11 rounded-[3px] border border-bad/50 px-4 text-bad">
           Cerrar sesión
         </button>
       </div>

@@ -60,7 +60,7 @@ export function LoginForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-14 rounded-xl border border-line bg-deep px-4 text-lg outline-none focus:border-arc"
+            className="h-14 rounded-[3px] border border-line bg-deep px-4 text-lg outline-none focus:border-arc"
           />
         </label>
       ) : (
@@ -74,7 +74,7 @@ export function LoginForm() {
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            className="num h-14 rounded-xl border border-line bg-deep px-4 text-center text-2xl tracking-[0.4em] outline-none focus:border-arc"
+            className="num h-14 rounded-[3px] border border-line bg-deep px-4 text-center text-2xl tracking-[0.4em] outline-none focus:border-arc"
           />
         </label>
       )}
@@ -88,7 +88,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="h-14 rounded-xl bg-arc text-lg font-semibold text-void shadow-sys transition active:scale-[0.98] disabled:opacity-60"
+        className="h-14 rounded-[3px] bg-arc text-lg font-semibold text-void shadow-sys transition active:scale-[0.98] disabled:opacity-60"
       >
         {pending ? "Un momento…" : step === "email" ? "Enviarme el código" : "Entrar"}
       </button>

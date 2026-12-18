@@ -46,7 +46,7 @@ export function TodayScreen() {
       <section className="mt-4" aria-labelledby="dia">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h1 id="dia" className="num text-5xl font-semibold leading-none tracking-tight">
+            <h1 id="dia" className="num font-display text-4xl leading-none">
               Día {dayNumber}
             </h1>
             <p className="mt-2 text-dim">
@@ -59,21 +59,23 @@ export function TodayScreen() {
 
         {t.frozen ? (
           <div className="sys-panel mt-4 flex items-center gap-3 p-4">
-            <Icon name="snow" className="size-6 shrink-0 text-arc" />
-            <p className="flex-1 text-sm">Hoy está congelado: tu racha está a salvo. Descansa y recupérate.</p>
+            <Icon name="moon" className="size-6 shrink-0 text-arc" />
+            <p className="flex-1 text-sm">Día de baja: tu racha está a salvo. Descansa y recupérate.</p>
             <button type="button" className="text-sm text-dim underline" onClick={() => void cancelFreezer(today)}>
               Deshacer
             </button>
           </div>
         ) : t.perfect ? (
-          <p className="mt-4 rounded-xl border border-ether/50 bg-ether-soft/20 px-4 py-3 text-sm text-ether">
+          <p className="mt-4 rounded-[3px] border border-ether/50 bg-ether-soft/20 px-4 py-3 text-sm text-ether">
             Día perfecto. +{t.boostXp} XP de bonus por completarlo todo.
           </p>
         ) : (
           <p className="mt-4 text-sm text-dim">
             {t.qualifies
               ? "Racha asegurada hoy. Completa todo para el bonus de día perfecto (+50 %)."
-              : `Para mantener la racha: misión principal + ${Math.ceil(t.requiredTotal * STREAK_MIN_RATIO)} de ${t.requiredTotal}.`}
+              : t.missions.some((m) => m.mission.main)
+                ? `Para mantener la racha: el entreno del día y ${Math.ceil(t.requiredTotal * STREAK_MIN_RATIO)} de ${t.requiredTotal} misiones.`
+                : `Para mantener la racha: completa ${Math.ceil(t.requiredTotal * STREAK_MIN_RATIO)} de ${t.requiredTotal} misiones.`}
           </p>
         )}
 
@@ -81,15 +83,15 @@ export function TodayScreen() {
           <div className="sys-panel mt-4 p-4">
             <p className="sys-tag">[SISTEMA] Aviso</p>
             <p className="mt-1 text-sm">
-              Ayer no se cumplió y perdiste {yesterday.penaltyXp} XP. Si estuviste enfermo o lesionado, usa un
-              congelador para ayer: recuperas la racha y no hay penalización.
+              Ayer no se cumplió y perdiste {yesterday.penaltyXp} XP. Si estuviste enfermo o lesionado, márcalo como
+              día de baja: recuperas la racha y no hay penalización.
             </p>
             <button
               type="button"
               onClick={() => void activateFreezer(yesterday.day)}
-              className="mt-3 h-11 rounded-lg border border-arc/60 px-4 text-sm text-arc active:scale-95"
+              className="mt-3 h-11 rounded-[3px] border border-arc/60 px-4 text-sm text-arc active:scale-95"
             >
-              Usar congelador para ayer ({game.freezersLeft} este mes)
+              Marcar ayer como día de baja (te quedan {game.freezersLeft})
             </button>
           </div>
         )}
@@ -121,23 +123,23 @@ export function TodayScreen() {
           {confirmSick ? (
             <div className="sys-panel p-4 text-left">
               <p className="text-sm">
-                ¿Enfermo o con una lesión? Usar un congelador protege la racha hoy sin entrenar. Te quedan{" "}
+                ¿Enfermo o con una lesión? Un día de baja protege la racha sin entrenar. Te quedan{" "}
                 {game.freezersLeft} este mes.
               </p>
               <div className="mt-3 flex gap-2">
-                <button type="button" className="h-11 flex-1 rounded-lg border border-line text-dim" onClick={() => setConfirmSick(false)}>
+                <button type="button" className="h-11 flex-1 rounded-[3px] border border-line text-dim" onClick={() => setConfirmSick(false)}>
                   Cancelar
                 </button>
                 <button
                   type="button"
                   disabled={game.freezersLeft === 0}
-                  className="h-11 flex-1 rounded-lg bg-arc font-semibold text-void disabled:opacity-40"
+                  className="h-11 flex-1 rounded-[3px] bg-arc font-semibold text-void disabled:opacity-40"
                   onClick={() => {
                     setConfirmSick(false);
                     void activateFreezer(today);
                   }}
                 >
-                  Usar congelador
+                  Marcar día de baja
                 </button>
               </div>
             </div>

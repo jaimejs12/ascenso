@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Lato, Michroma } from "next/font/google";
 import { ServiceWorkerRegistrar } from "@/components/pwa/ServiceWorkerRegistrar";
 import "./globals.css";
+
+/** Lato: misiones, avisos y texto. Michroma: títulos, cabeceras y cifras de juego. */
+const lato = Lato({ subsets: ["latin", "latin-ext"], weight: ["400", "700", "900"], variable: "--font-lato", display: "swap" });
+const michroma = Michroma({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-michroma", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Ascenso",
@@ -23,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className="h-full antialiased">
+    <html lang="es" className={`${lato.variable} ${michroma.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
         <ServiceWorkerRegistrar />

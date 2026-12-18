@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { MissionStatus } from "@/lib/game/engine";
 import type { Mission } from "@/lib/game/types";
+import { missionArt } from "@/lib/missions-art";
 
 const HABIT_ICONS: Record<string, IconName> = {
   sueno: "bed",
@@ -11,6 +12,7 @@ const HABIT_ICONS: Record<string, IconName> = {
   movilidad: "stretch",
   lectura: "book",
   flexiones: "pushup",
+  agua: "drop",
 };
 
 export function missionIcon(m: Mission): IconName {
@@ -21,6 +23,20 @@ export function missionIcon(m: Mission): IconName {
 }
 
 const SWIPE_THRESHOLD = 96;
+
+const ACCENT: Record<Mission["kind"], string> = {
+  gym: "var(--color-arc)",
+  run: "var(--color-ok)",
+  recovery: "var(--color-faint)",
+  habit: "var(--color-ether)",
+};
+
+const KIND_LABEL: Record<Mission["kind"], string> = {
+  gym: "Fuerza",
+  run: "Running",
+  recovery: "Descanso",
+  habit: "Diaria",
+};
 
 interface Props {
   status: MissionStatus;
@@ -48,7 +64,7 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
   const progressText = (() => {
     const h = mission.habit;
     if (!h) return null;
-    if (h.input === "count") return `${completion?.value?.count ?? 0} / ${h.target ?? 1}`;
+    if (h.input === "count") return `${completion?.value?.count ?? 0} / ${h.target ?? 1}${h.id === "agua" ? " vasos" : ""}`;
     if (h.input === "sleep" && completion?.value?.bedtime) {
       const hrs = completion.value.hoursSlept;
       return `${completion.value.bedtime}${hrs != null ? ` · ${String(hrs).replace(".", ",")} h` : ""}`;
@@ -57,13 +73,14 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
   })();
 
   const xpShown = Math.round(mission.xp * multiplier);
+  const art = missionArt(mission);
   const interactive = !mission.auto && !disabled;
 
   return (
     <li className="relative">
       {/* Fondo que aparece al deslizar */}
       <div
-        className="absolute inset-0 flex items-center rounded-[14px] bg-gradient-to-r from-arc-soft/70 to-transparent pl-5 text-arc"
+        className="absolute inset-0 flex items-center bg-gradient-to-r from-arc-soft/70 to-transparent pl-5 text-arc"
         style={{ opacity: Math.min(1, dx / SWIPE_THRESHOLD) }}
         aria-hidden="true"
       >
@@ -71,10 +88,10 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
       </div>
 
       <div
-        className={`sys-panel relative flex min-h-[92px] touch-pan-y items-stretch gap-3 p-4 transition-[transform,opacity] ${
-          dragging ? "duration-0" : "duration-300"
-        } ${done ? "opacity-75" : ""}`}
-        style={{ transform: `translateX(${dx}px)` }}
+        className={`sys-panel sys-accent relative flex touch-pan-y items-stretch gap-3 overflow-hidden pl-5 pr-4 transition-[transform,opacity] ${
+          art ? "min-h-[136px] items-end pb-4 pt-10" : "min-h-[92px] py-4"
+        } ${dragging ? "duration-0" : "duration-300"} ${done && !art ? "opacity-75" : ""}`}
+        style={{ transform: `translateX(${dx}px)`, ["--accent" as string]: done ? "var(--color-ok)" : ACCENT[mission.kind] }}
         onPointerDown={(e) => {
           if (!interactive || done) return;
           start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -111,45 +128,78 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
           setDx(0);
         }}
       >
+        {art && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- fondo decorativo, ya optimizado y cacheado offline */}
+            <img
+              src={art.src}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className={`pointer-events-none absolute inset-0 size-full object-cover transition duration-500 ${
+                done ? "scale-100 opacity-35 grayscale" : "scale-[1.02] opacity-90"
+              }`}
+              style={{ objectPosition: art.position }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void via-void/75 to-void/5"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-void/70 via-transparent to-transparent"
+            />
+            {done && <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-ok/10" />}
+          </>
+        )}
         <button
           type="button"
           onClick={() => {
             if (!justSwiped.current) onOpen();
           }}
-          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          className="relative flex min-w-0 flex-1 items-start gap-3 text-left"
           aria-label={`${mission.title}. ${done ? "Completada" : "Pendiente"}. Ver detalles`}
         >
+          {!art && (
           <span
-            className={`mt-0.5 grid size-11 shrink-0 place-items-center rounded-xl border ${
+            className={`mt-0.5 grid size-11 shrink-0 place-items-center border ${
               done ? "border-ok/40 bg-ok/10 text-ok" : "border-line-bright/60 bg-deep text-arc"
             }`}
           >
             <Icon name={missionIcon(mission)} className="size-6" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          )}
+          <span className="min-w-0 flex-1 [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]">
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="sys-label text-[11px]" style={{ color: ACCENT[mission.kind] }}>
+                {KIND_LABEL[mission.kind]}
+              </span>
               {streak > 1 && (
-                <span className="num flex items-center gap-1 rounded-md border border-warn/40 px-1.5 text-xs text-warn">
+                <span className="num flex items-center gap-1 text-sm text-warn">
                   <Icon name="flame" className="size-3.5" />
-                  {streak} d
+                  {streak} días seguidos
                 </span>
               )}
-              {!mission.required && <span className="text-xs text-faint">Opcional</span>}
-              {mission.isTest && <span className="text-xs font-semibold text-ether">Reto</span>}
+              {!mission.required && <span className="text-sm text-faint">Opcional</span>}
+              {mission.isTest && <span className="text-sm font-bold text-ether">Reto</span>}
             </span>
-            <span className={`mt-0.5 block text-lg font-semibold leading-snug ${done ? "line-through decoration-ok/60" : ""}`}>
+            <span className={`mt-1 block font-black leading-tight ${art ? "text-2xl" : "text-xl"} ${done ? "text-dim line-through decoration-ok/60" : ""}`}>
               {mission.title}
             </span>
-            <span className="block text-sm leading-snug text-dim">{mission.subtitle}</span>
-            <span className="num mt-1.5 flex items-center gap-2 text-xs">
-              <span className="text-ether">+{xpShown} XP</span>
+            <span className="num mt-2 flex items-center gap-2 text-sm">
+              <span className={`font-display text-[13px] ${done ? "text-ok" : "text-ether"}`}>
+                {done ? "✓ " : "+"}
+                {xpShown} XP
+              </span>
               {progressText && <span className="text-dim">· {progressText}</span>}
             </span>
           </span>
         </button>
 
         {mission.auto ? (
-          <span className="grid size-12 shrink-0 place-items-center self-center rounded-xl border border-ok/40 text-ok" aria-label="Se completa sola">
+          <span className="relative grid size-12 shrink-0 place-items-center self-center border border-ok/40 text-ok" aria-label="Se completa sola">
             <Icon name="check" className="size-6" />
           </span>
         ) : (
@@ -159,8 +209,10 @@ export function MissionCard({ status, streak, multiplier, disabled, onOpen, onTo
             onClick={onToggle}
             aria-pressed={done}
             aria-label={done ? `Desmarcar ${mission.title}` : `Completar ${mission.title}`}
-            className={`grid size-12 shrink-0 place-items-center self-center rounded-xl border-2 transition active:scale-90 ${
-              done ? "border-ok bg-ok text-void" : "border-line-bright bg-deep text-transparent hover:text-arc/50"
+            className={`relative grid size-12 shrink-0 place-items-center border-2 transition active:scale-90 ${
+              art ? "self-end" : "self-center"
+            } ${
+              done ? "border-ok bg-ok text-void" : "border-ink/60 bg-void/60 text-transparent backdrop-blur-sm hover:text-arc/50"
             }`}
           >
             <Icon name="check" className="size-6" strokeWidth={2.4} />

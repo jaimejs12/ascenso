@@ -76,7 +76,7 @@ export async function ensureCheckin(today: DayKey): Promise<void> {
 /** Usa un congelador de racha para un día (hoy o ayer). */
 export async function activateFreezer(day: DayKey): Promise<void> {
   await setCompletion(day, FREEZE_KEY, true);
-  pushNotice({ tone: "ether", title: "Congelador activado", body: "La racha queda protegida ese día. Recupérate." }, 3400);
+  pushNotice({ tone: "ether", title: "Día de baja", body: "La racha queda protegida. Recupérate." }, 3400);
 }
 
 export async function cancelFreezer(day: DayKey): Promise<void> {

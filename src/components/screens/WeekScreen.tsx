@@ -27,7 +27,7 @@ export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
       <div className="flex items-center justify-between">
         <div>
           <p className="sys-tag">[SISTEMA] CALENDARIO</p>
-          <h1 className="mt-1 text-3xl font-semibold">
+          <h1 className="mt-2 font-display text-2xl">
             {week ? `Semana ${week.n}` : "Fuera del plan"}
           </h1>
           {week && (
@@ -102,7 +102,7 @@ function NavBtn({ label, onClick, children }: { label: string; onClick: () => vo
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border border-line text-2xl text-dim active:scale-90"
+      className="grid size-11 place-items-center rounded-[3px] border border-line text-2xl text-dim active:scale-90"
     >
       {children}
     </button>

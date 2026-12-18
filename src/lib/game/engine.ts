@@ -238,3 +238,25 @@ export function diffGame(before: GameState, after: GameState): GameDelta {
     streakChanged: after.streak - before.streak,
   };
 }
+
+/**
+ * XP que aún puedes ganar hoy si completas todas las obligatorias:
+ * (base total × multiplicador) + boost de día perfecto + check-in − lo ya ganado.
+ */
+export function remainingTodayXp(today: DaySummary): number {
+  if (today.frozen) return 0;
+  const allBase = today.missions.reduce(
+    (acc, m) => acc + (m.mission.required || m.done ? m.mission.xp : 0),
+    0,
+  );
+  const potential =
+    Math.round(allBase * today.multiplier) + Math.round(allBase * PERFECT_DAY_BOOST) + today.checkinXp;
+  return Math.max(0, potential - today.gainedXp);
+}
+
+/** Siguiente tramo del multiplicador de racha, o null si ya está en el máximo. */
+export function nextStreakTier(streakDays: number): { days: number; multiplier: number } | null {
+  const higher = STREAK_TIERS.filter((t) => t.minDays > streakDays);
+  const next = higher[higher.length - 1];
+  return next ? { days: next.minDays, multiplier: next.multiplier } : null;
+}

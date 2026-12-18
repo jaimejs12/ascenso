@@ -13,7 +13,7 @@ export function LoginError() {
   const msg = key ? MESSAGES[key] : null;
   if (!msg) return null;
   return (
-    <p role="alert" className="mt-6 rounded-xl border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
+    <p role="alert" className="mt-6 rounded-[3px] border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
       {msg}
     </p>
   );
