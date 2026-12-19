@@ -9,6 +9,7 @@ import { AscensionPanel, HuntCard } from "@/components/rank/AscensionPanel";
 import { EventCard, RankingCard } from "@/components/ranking/TodayCards";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
+import { MoveSheet } from "@/components/missions/MoveSheet";
 import { Icon } from "@/components/ui/Icon";
 import { STREAK_MIN_RATIO } from "@/lib/game/config";
 import { missionStreak } from "@/lib/game/streaks";
@@ -16,7 +17,7 @@ import { dayPlan } from "@/lib/plan";
 import { activateFreezer, cancelFreezer, ensureCheckin, recordMission } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/game-store";
 import { useGame } from "@/lib/store/use-game";
-import { addDays, diffDays, asDayKey, formatDayEs, type DayKey } from "@/lib/time/madrid";
+import { addDays, diffDays, asDayKey, formatDayEs, isoWeekday, type DayKey } from "@/lib/time/madrid";
 
 export function TodayScreen() {
   const game = useGame();
@@ -24,6 +25,7 @@ export function TodayScreen() {
   const startDay = useStore((s) => s.profile?.startDay);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [confirmSick, setConfirmSick] = useState(false);
+  const [moveFrom, setMoveFrom] = useState<DayKey | null>(null);
   const shownRank = useDisplayRank(game?.rank ?? "E");
 
   const today = game?.today.day;
@@ -92,6 +94,21 @@ export function TodayScreen() {
                 : `Para mantener la racha: completa ${Math.ceil(t.requiredTotal * STREAK_MIN_RATIO)} de ${t.requiredTotal} misiones.`}
           </p>
         )}
+
+        {!t.frozen &&
+          isoWeekday(today) < 7 &&
+          t.missions.some((m) => (m.mission.kind === "gym" || m.mission.kind === "run") && !m.done) && (
+            <button
+              type="button"
+              onClick={() => setMoveFrom(today)}
+              className="mt-3 flex w-full items-center gap-2 border border-line px-3 py-2.5 text-left text-sm text-dim active:scale-[0.99]"
+            >
+              <Icon name="calendar" className="size-4 shrink-0 text-arc" />
+              <span className="flex-1">¿Hoy no puedes entrenar? Muévelo a otro día de esta semana.</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+        {moveFrom && <MoveSheet from={moveFrom} today={today} onClose={() => setMoveFrom(null)} />}
 
         {canRescueYesterday && (
           <div className="sys-panel mt-4 p-4">

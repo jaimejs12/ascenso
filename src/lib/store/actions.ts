@@ -9,7 +9,8 @@ import { VOICE } from "@/lib/rank/voice";
 import { EVENT_XP } from "@/lib/game/events";
 import { standings } from "@/lib/game/rivals";
 import { rememberPosition } from "@/lib/rank/position-memory";
-import { asDayKey, madridDay, type DayKey } from "@/lib/time/madrid";
+import { moveKey, type Move, type MoveKind } from "@/lib/plan/moves";
+import { asDayKey, formatDayEs, madridDay, type DayKey } from "@/lib/time/madrid";
 import { cachedRecordHits } from "@/lib/training/logic";
 import { getLogs } from "@/lib/training/store";
 import { getState, setCompletion } from "./game-store";
@@ -131,4 +132,18 @@ function announceOvertakes(before: GameState, after: GameState) {
     );
   }
   rememberPosition(day, posB);
+}
+
+/** Mueve (intercambia) el entreno o la carrera de un día a otro de la misma semana. */
+export async function moveWorkout(kind: MoveKind, from: DayKey, to: DayKey): Promise<void> {
+  await setCompletion(from, moveKey(kind, to), true);
+  playFx("complete");
+  pushNotice({ tone: "arc", title: "Entreno movido", body: `${kind === "gym" ? "Gimnasio" : "Carrera"}: ${formatDayEs(from)} → ${formatDayEs(to)}` }, 3200);
+}
+
+/** Deshace un cambio de día. */
+export async function undoMove(m: Move): Promise<void> {
+  await setCompletion(m.from, moveKey(m.kind, m.to), false);
+  playFx("undo");
+  pushNotice({ tone: "arc", title: "Cambio deshecho", body: "Vuelve el plan original de esos días." });
 }

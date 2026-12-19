@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { MuscleMap } from "@/components/training/MuscleMap";
+import { MoveSheet } from "@/components/missions/MoveSheet";
+import type { Completion } from "@/lib/game/types";
+import { MAX_MOVES_PER_WEEK, movesFrom, movesInWeek } from "@/lib/plan/moves";
+import { undoMove } from "@/lib/store/actions";
 import { missionIcon } from "@/components/missions/MissionCard";
 import { buildMissions } from "@/lib/game/missions";
 import { dayPlan } from "@/lib/plan";
@@ -14,7 +19,9 @@ export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
   const game = useGame();
   const plan = useStore((s) => s.plan);
   const habits = useStore((s) => s.habits);
+  const completions = useStore((s) => s.completions);
   const [offset, setOffset] = useState(initialOffset);
+  const [moveFrom, setMoveFrom] = useState<DayKey | null>(null);
   if (!game) return null;
 
   const today = game.today.day;
@@ -44,6 +51,10 @@ export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
       </div>
       {week?.gymNote && <p className="mt-3 text-sm text-dim">{week.gymNote}</p>}
 
+      <MuscleMap from={monday} to={addDays(monday, 6)} />
+
+      <WeekMoves monday={monday} today={today} completions={completions} />
+
       <ol className="mt-5 flex flex-col gap-3">
         {days.map((d) => {
           const summary = game.days.find((x) => x.day === d);
@@ -71,6 +82,7 @@ export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
                   {formatDayEs(d)}
                   {isToday && <span className="ml-2 text-xs text-arc">HOY</span>}
                 </p>
+                {plan.moved?.[d] && <span className="text-[10px] tracking-[0.12em] text-ether">MOVIDO</span>}
                 {state && <span className={`text-xs ${state.cls}`}>{state.text}</span>}
                 {summary && isToday && (
                   <span className="num text-xs text-dim">
@@ -88,10 +100,23 @@ export function WeekScreen({ initialOffset = 0 }: { initialOffset?: number }) {
                   </li>
                 ))}
               </ul>
+              {d >= today &&
+                isoWeekday(d) < 7 &&
+                !summary?.frozen &&
+                main.some((m) => (m.kind === "gym" || m.kind === "run") && !completions.some((c) => c.day === d && c.key === m.key && c.done)) && (
+                  <button
+                    type="button"
+                    onClick={() => setMoveFrom(d)}
+                    className="mt-2 text-xs text-arc underline underline-offset-2"
+                  >
+                    Mover a otro día
+                  </button>
+                )}
             </li>
           );
         })}
       </ol>
+      {moveFrom && <MoveSheet from={moveFrom} today={today} onClose={() => setMoveFrom(null)} />}
     </div>
   );
 }
@@ -106,5 +131,33 @@ function NavBtn({ label, onClick, children }: { label: string; onClick: () => vo
     >
       {children}
     </button>
+  );
+}
+
+/** Cambios de día de la semana mostrada, con deshacer del último. */
+function WeekMoves({ monday, today, completions }: { monday: DayKey; today: DayKey; completions: Completion[] }) {
+  const moves = movesInWeek(movesFrom(completions), monday);
+  if (moves.length === 0) return null;
+  const last = moves[moves.length - 1];
+  const doneOn = (d: DayKey) => completions.some((c) => c.day === d && c.key === last.kind && c.done);
+  const canUndo = last.from >= today && last.to >= today && !doneOn(last.from) && !doneOn(last.to);
+  return (
+    <div className="mt-4 border border-ether/40 bg-ether-soft/10 px-4 py-3 text-sm">
+      <p className="text-ether">
+        Cambios esta semana: {moves.length}/{MAX_MOVES_PER_WEEK}
+      </p>
+      <ul className="mt-1 text-dim">
+        {moves.map((m) => (
+          <li key={`${m.kind}${m.from}${m.to}`}>
+            {m.kind === "gym" ? "Gimnasio" : "Carrera"}: {formatDayEs(m.from)} ⇄ {formatDayEs(m.to)}
+          </li>
+        ))}
+      </ul>
+      {canUndo && (
+        <button type="button" onClick={() => void undoMove(last)} className="mt-2 text-xs text-arc underline underline-offset-2">
+          Deshacer el último cambio
+        </button>
+      )}
+    </div>
   );
 }

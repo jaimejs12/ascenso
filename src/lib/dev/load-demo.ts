@@ -2,7 +2,7 @@
 
 /** Carga/quita datos de demostración. Solo funciona con NEXT_PUBLIC_LOCAL_MODE=1 (nunca en producción). */
 import { LOCAL_MODE } from "@/lib/local-mode";
-import { getState } from "@/lib/store/game-store";
+import { getBasePlan, getState } from "@/lib/store/game-store";
 import { clearLocal, kvSet, replaceCompletionsFromServer } from "@/lib/store/local";
 import { asDayKey, setClockOverride } from "@/lib/time/madrid";
 import { clearLogs, replaceLogsLocal } from "@/lib/training/store";
@@ -24,7 +24,8 @@ export function demoToday(): string | null {
 
 export async function loadDemo(sc: Scenario): Promise<void> {
   if (!LOCAL_MODE) throw new Error("Los datos de demostración solo existen en local.");
-  const { plan, habits } = getState();
+  const { habits } = getState();
+  const plan = getBasePlan();
   const data = generateDemo(plan, habits, sc);
   await clearLocal();
   await Promise.all([

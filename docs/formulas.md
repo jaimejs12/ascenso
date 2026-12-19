@@ -227,3 +227,23 @@ Puesto final simulado (semillas 7/11/23):
 
 ### Mazmorras (reto semanal, lunes–domingo)
 Rotan cada semana: 3 días perfectos · todos los gimnasios · agua 6/7 · todas las carreras · 2 récords · lectura 6/7 · 6 días cumplidos. Recompensa **+150 XP** el día en que se completa (incluida en el XP del día). Un día de baja (congelado) no cuenta, pero en "todos los entrenos" descuenta ese entreno del objetivo.
+
+## Músculos trabajados (Semana)
+
+Cada serie registrada (no borrada, con repeticiones) suma a cada músculo del ejercicio su factor: **1** al principal y **0,5** a los que ayudan. Series efectivas de un músculo = Σ series × factor (recuento fraccionado, Pelland et al., 2024). Correr no cuenta.
+
+Referencia para hipertrofia: **10–20 series efectivas por músculo y semana** (Schoenfeld et al., 2017). El color va de rojo muy claro (pocas series) a rojo oscuro y satura en 20.
+
+Asignación en `src/lib/training/muscles.ts`. Ejemplos: press banca = pecho 1 · tríceps 0,5 · hombro anterior 0,5; dominadas = dorsales 1 · bíceps 0,5 · espalda alta 0,5; peso muerto rumano = isquios 1 · glúteo 0,5 · lumbar 0,5.
+
+Una semana completa del plan (series base): tríceps 18 · cuádriceps 16,5 · bíceps 16 · pecho 14,5 · dorsales 14,5 · espalda alta 14 · glúteos 12,5 · hombro lateral 12 · isquios 12 · hombro anterior 10,5 · hombro posterior 7,5 · gemelos 7 · abdomen 6 · antebrazo 5,5 · lumbar 4,5.
+
+## Mover entreno
+
+Desde Hoy o Semana puedes mover el entreno de gimnasio o la carrera de un día a otro **de la misma semana** (lunes–domingo). Si el otro día tiene una sesión del mismo tipo, se intercambian; si no, el día que queda libre pasa a Recuperación. La racha cuenta el día en que lo hagas.
+
+- Solo de hoy en adelante, y nada que ya esté hecho.
+- Máximo **2 cambios por semana**. Se puede deshacer el último.
+- Avisos (no bloquean): dos días de pierna seguidos, pierna el día antes de la tirada larga o de una carrera exigente, semana sin ningún descanso.
+
+Se guarda como hecho en `completions`: día = origen, clave `__move:<gym|run>:<destino>` (`src/lib/plan/moves.ts`). El plan efectivo (`plan.moved`) se recalcula a partir de esos hechos, también en el recordatorio nocturno.

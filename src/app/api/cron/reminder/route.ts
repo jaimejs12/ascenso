@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { withDefaultHabits } from "@/lib/game/defaults";
 import { computeGame, indexCompletions } from "@/lib/game/engine";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
+import { movesFrom, withMoves } from "@/lib/plan/moves";
 import { buildReminder } from "@/lib/push/reminder";
 import { pushConfigured, sendPush, type StoredSubscription } from "@/lib/push/server";
 import { completionFromRow, habitFromRow } from "@/lib/store/mappers";
@@ -43,10 +44,11 @@ export async function GET(request: NextRequest) {
       /* plan por defecto */
     }
     const start = asDayKey(startRaw);
+    const completions = (comps.data ?? []).map(completionFromRow);
     const game = computeGame({
-      plan: parsedPlan,
+      plan: withMoves(parsedPlan, movesFrom(completions)),
       habits: withDefaultHabits((habits.data ?? []).map(habitFromRow)),
-      completions: indexCompletions((comps.data ?? []).map(completionFromRow)),
+      completions: indexCompletions(completions),
       start: start <= today ? start : today,
       today,
     });

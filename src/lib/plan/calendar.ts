@@ -25,8 +25,10 @@ export function dayPlan(plan: Plan, day: DayKey): DayPlan {
     return { day, week: null, blockName: null, deload: false, gym: null, run: null, rest: false };
   }
   const slot = plan.schedule[String(isoWeekday(day))] ?? {};
-  const gym = slot.gym ? (plan.sessions.find((s) => s.id === slot.gym) ?? null) : null;
-  const run = plan.runs.find((r) => r.date === day) ?? null;
+  const ov = plan.moved?.[day];
+  const gymId = ov && ov.gym !== undefined ? ov.gym : (slot.gym ?? null);
+  const gym = gymId ? (plan.sessions.find((s) => s.id === gymId) ?? null) : null;
+  const run = ov && ov.run !== undefined ? ov.run : (plan.runs.find((r) => r.date === day) ?? null);
   const block = plan.blocks.find((b) => b.id === week.block);
   return {
     day,

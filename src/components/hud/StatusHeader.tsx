@@ -73,34 +73,37 @@ export function StatusHeader({ game }: { game: GameState }) {
               <p className="num font-display text-[36px] leading-[0.9] text-ink">{game.level}</p>
             </div>
             <div className="min-w-0">
-              <p className="font-display text-[11px] tracking-[0.12em] text-ether">RANGO {shownInfo.id}</p>
+              <p className="whitespace-nowrap font-display text-[11px] tracking-[0.12em] text-ether">RANGO {shownInfo.id}</p>
               <p className="truncate text-sm text-dim">{title.name}</p>
               {power && (
-                <p className="num mt-0.5 font-display text-[11px] tracking-[0.08em] text-arc" title="Poder: estadísticas × rango">
+                <p className="num mt-0.5 whitespace-nowrap font-display text-[11px] tracking-[0.08em] text-arc" title="Poder: estadísticas × rango">
                   PODER {fmt.format(shownPower)}
                 </p>
               )}
             </div>
           </div>
-          <div className="relative self-start text-right">
+        </div>
+
+        <div className="mt-3 flex items-baseline justify-between">
+          <span className="sys-label">Experiencia</span>
+          <div className="relative">
             {flash && flash.delta > 0 && (
               <span
                 key={flash.id}
-                className="xp-float pointer-events-none absolute top-6 right-0 font-display text-sm text-arc drop-shadow-[0_0_8px_rgb(var(--glow-rgb))]"
+                className="xp-float pointer-events-none absolute bottom-full right-0 font-display text-sm text-arc drop-shadow-[0_0_8px_rgb(var(--glow-rgb))]"
                 aria-hidden="true"
               >
                 +{fmt.format(flash.delta)}
               </span>
             )}
-            <p className="num font-display text-[11px] text-dim">
+            <p className="num whitespace-nowrap font-display text-[11px] text-dim">
               {fmt.format(into)}
               <span className="text-faint">/{fmt.format(needed)}</span>
             </p>
           </div>
         </div>
-
         <div
-          className="mt-3 grid gap-[3px]"
+          className="mt-1.5 grid gap-[3px]"
           style={{ gridTemplateColumns: `repeat(${SEGMENTS}, minmax(0, 1fr))` }}
           role="progressbar"
           aria-valuemin={0}

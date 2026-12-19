@@ -62,6 +62,13 @@ export const planSchema = z.object({
     z.object({ gym: z.string().optional(), run: z.boolean().optional(), rest: z.boolean().optional() }),
   ),
   runs: z.array(runSchema),
+  /**
+   * Cambios de día hechos por el usuario (no vienen del plan guardado: los
+   * calcula la app a partir de los hechos "__move"). null = ese día no tiene.
+   */
+  moved: z
+    .record(z.string(), z.object({ gym: z.string().nullable().optional(), run: runSchema.nullable().optional() }))
+    .optional(),
   rules: z.object({
     starExtraSetFromBlock: z.number().int(),
     block0SetDelta: z.number().int(),

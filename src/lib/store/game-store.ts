@@ -6,6 +6,7 @@ import { applyDemoClock } from "@/lib/dev/load-demo";
 import { LOCAL_MODE } from "@/lib/local-mode";
 import type { Completion, CompletionValue, Habit } from "@/lib/game/types";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
+import { movesFrom, withMoves } from "@/lib/plan/moves";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { asDayKey, madridDay, type DayKey } from "@/lib/time/madrid";
 import { clearLogs, initLogs, onLogsChanged, pendingLogs, syncLogs } from "@/lib/training/store";
@@ -52,9 +53,28 @@ let state: StoreState = {
 
 const listeners = new Set<() => void>();
 
+/** Plan tal cual se guarda; `state.plan` es este con los cambios de día aplicados. */
+let basePlan: Plan = DEFAULT_PLAN;
+let moveSig = "";
+
 function set(patch: Partial<StoreState>) {
+  if (patch.plan) basePlan = patch.plan.moved ? { ...patch.plan, moved: undefined } : patch.plan;
   state = { ...state, ...patch };
+  if (patch.plan || patch.completions) {
+    const moves = movesFrom(state.completions);
+    const sig = moves.map((m) => `${m.kind}${m.from}${m.to}`).join("|");
+    // Mismo objeto si no cambia nada: hay cachés que dependen de la identidad del plan.
+    if (patch.plan || sig !== moveSig) {
+      moveSig = sig;
+      state = { ...state, plan: withMoves(basePlan, moves) };
+    }
+  }
   for (const l of listeners) l();
+}
+
+/** El plan sin cambios de día (para guardarlo). */
+export function getBasePlan(): Plan {
+  return basePlan;
 }
 
 export function getState(): StoreState {

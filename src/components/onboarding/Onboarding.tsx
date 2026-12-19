@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { RankEmblem } from "@/components/rank/RankEmblem";
 import { loadFxPrefs, playFx } from "@/lib/feedback/fx";
-import { FREEZERS_PER_MONTH, STREAK_MIN_RATIO } from "@/lib/game/config";
-import { habitActiveOn } from "@/lib/game/types";
+import { FREEZERS_PER_MONTH, RANKS, STREAK_MIN_RATIO, type RankId } from "@/lib/game/config";
 import { closeIntro, loadContract, signContract, useIntroOpen, type Contract } from "@/lib/onboarding";
 import type { Plan } from "@/lib/plan";
 import { useStore } from "@/lib/store/game-store";
-import { madridDay } from "@/lib/time/madrid";
 
-const STEPS = ["Sistema", "Rutina", "Reglas", "Pantallas", "Contrato"] as const;
+/**
+ * Introducción de la primera vez, contada con capturas reales de la app
+ * (public/intro, generadas con scripts/intro-shots.mjs), y contrato con huella simbólica.
+ */
+const STEPS = ["Tú", "Rangos", "Ascenso", "Hoy", "Entreno", "Temporada", "Progreso", "Contrato"] as const;
 
-/** Introducción de la primera vez: rutina, reglas, pantallas y contrato con huella (simulada). */
 export function Onboarding() {
   const mode = useIntroOpen();
   if (!mode) return null;
@@ -21,15 +23,13 @@ export function Onboarding() {
 
 function IntroFlow() {
   const plan = useStore((s) => s.plan);
-  const habits = useStore((s) => s.habits);
   const profileName = useStore((s) => s.profile?.displayName);
   const [step, setStep] = useState(0);
   const [contract, setContract] = useState<Contract | null>(() => loadContract());
+  const [zoom, setZoom] = useState<Shot | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   const name = profileName && profileName !== "Local" ? profileName : "Jugador";
-  const today = madridDay();
-  const dailies = habits.filter((h) => habitActiveOn(h, today)).map((h) => h.title);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
@@ -37,6 +37,7 @@ function IntroFlow() {
 
   const last = step === STEPS.length - 1;
   const next = () => (last ? closeIntro() : setStep((s) => s + 1));
+  const open = (shot: Shot) => setZoom(shot);
 
   return (
     <div
@@ -45,24 +46,33 @@ function IntroFlow() {
       aria-labelledby="intro-title"
       className="intro-overlay fixed inset-0 z-[70] flex justify-center bg-void/95 backdrop-blur-md"
     >
-      <div className="flex h-dvh w-full max-w-lg flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+20px)]">
-        <ol className="flex gap-1.5" aria-label={`Paso ${step + 1} de ${STEPS.length}`}>
-          {STEPS.map((s, i) => (
-            <li key={s} className="flex-1">
-              <span className={`block h-1 ${i <= step ? "bg-arc" : "bg-line"}`} />
-              <span className={`mt-1 block text-[10px] uppercase tracking-wider ${i === step ? "text-arc" : "text-faint"}`}>
-                {s}
-              </span>
-            </li>
-          ))}
-        </ol>
+      <div className="flex h-dvh w-full max-w-lg flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-[calc(env(safe-area-inset-top)+16px)]">
+        <div className="flex items-center gap-3">
+          <ol className="flex flex-1 gap-1" aria-label={`Paso ${step + 1} de ${STEPS.length}: ${STEPS[step]}`}>
+            {STEPS.map((s, i) => (
+              <li key={s} className={`h-1 flex-1 ${i <= step ? "bg-arc" : "bg-line"}`} />
+            ))}
+          </ol>
+          {!last && (
+            <button type="button" onClick={() => setStep(STEPS.length - 1)} className="text-xs text-faint">
+              Saltar
+            </button>
+          )}
+        </div>
 
-        <div ref={scroller} className="intro-step mt-5 flex-1 overflow-y-auto pb-4" key={step}>
-          {step === 0 && <StepSystem name={name} plan={plan} />}
-          {step === 1 && <StepRoutine plan={plan} dailies={dailies} />}
-          {step === 2 && <StepRules />}
-          {step === 3 && <StepScreens />}
-          {step === 4 && <StepContract name={name} plan={plan} contract={contract} onSigned={setContract} />}
+        <div
+          ref={scroller}
+          key={step}
+          className={`intro-step mt-4 flex min-h-0 flex-1 flex-col ${last ? "overflow-y-auto" : "overflow-hidden"}`}
+        >
+          {step === 0 && <StepYou name={name} plan={plan} open={open} />}
+          {step === 1 && <StepRanks open={open} />}
+          {step === 2 && <StepAscend open={open} />}
+          {step === 3 && <StepToday open={open} />}
+          {step === 4 && <StepWorkout open={open} />}
+          {step === 5 && <StepSeason open={open} />}
+          {step === 6 && <StepProgress open={open} />}
+          {step === 7 && <StepContract name={name} plan={plan} contract={contract} onSigned={setContract} />}
         </div>
 
         <div className="flex gap-2 pt-3">
@@ -70,7 +80,7 @@ function IntroFlow() {
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="h-12 w-28 border border-line-bright text-sm text-dim"
+              className="h-12 w-24 border border-line-bright text-sm text-dim"
             >
               Atrás
             </button>
@@ -85,186 +95,246 @@ function IntroFlow() {
           </button>
         </div>
       </div>
+      {zoom && <Lightbox shot={zoom} onClose={() => setZoom(null)} />}
     </div>
   );
 }
+
+interface Shot {
+  src: string;
+  alt: string;
+}
+type Open = (s: Shot) => void;
+
+const shot = (name: string, alt: string): Shot => ({ src: `/intro/${name}.webp`, alt });
 
 function H({ tag, children }: { tag: string; children: React.ReactNode }) {
   return (
     <>
       <p className="sys-tag">[SISTEMA] {tag}</p>
-      <h2 id="intro-title" className="mt-2 font-display text-2xl leading-tight">
+      <h2 id="intro-title" className="mt-1.5 font-display text-[22px] leading-tight">
         {children}
       </h2>
     </>
   );
 }
 
+function Lead({ children }: { children: React.ReactNode }) {
+  return <p className="mt-2 text-sm leading-relaxed text-dim">{children}</p>;
+}
+
+/** Captura dentro de un marco de móvil; se ajusta a la altura disponible. Toca para ampliar. */
+function Phone({ s, open, priority, half }: { s: Shot; open: Open; priority?: boolean; half?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={() => open(s)}
+      aria-label={`Ampliar captura: ${s.alt}`}
+      className={`phone-frame relative block aspect-[390/844] overflow-hidden rounded-[20px] border border-line-bright bg-void ${
+        // Dos a la vez: manda el ancho y, si no cabe en alto, se recorta por abajo (nunca por los lados).
+        half ? "max-h-full w-[calc(50%-6px)] self-start" : "h-full max-w-full"
+      }`}
+    >
+      <Image
+        src={s.src}
+        alt={s.alt}
+        width={780}
+        height={1688}
+        priority={priority}
+        unoptimized
+        draggable={false}
+        className="size-full object-cover object-top"
+      />
+    </button>
+  );
+}
+
+function Stage({ children }: { children: React.ReactNode }) {
+  return <div className="mt-4 flex min-h-0 flex-1 justify-center gap-3">{children}</div>;
+}
+
+function Lightbox({ shot: s, onClose }: { shot: Shot; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Cerrar captura"
+      className="fixed inset-0 z-[80] grid place-items-center bg-void/95 p-3"
+    >
+      <Image
+        src={s.src}
+        alt={s.alt}
+        width={780}
+        height={1688}
+        unoptimized
+        className="h-auto max-h-[94dvh] w-auto rounded-[20px] border border-line-bright"
+      />
+    </button>
+  );
+}
+
 const fmtDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 
-function StepSystem({ name, plan }: { name: string; plan: Plan }) {
+function StepYou({ name, plan, open }: { name: string; plan: Plan; open: Open }) {
   return (
-    <section>
-      <H tag="NUEVO USUARIO DETECTADO">Bienvenido, {name}.</H>
-      <p className="mt-4 text-dim">
-        Has sido elegido para un programa de {plan.weeks.length} semanas: del {fmtDate(plan.startDate)} al{" "}
-        {fmtDate(plan.endDate)}.
-      </p>
-      <div className="sys-panel mt-5 px-4 py-4">
-        <p className="font-bold">El objetivo</p>
-        <ul className="mt-2 flex flex-col gap-2 text-sm text-dim">
-          <li className="flex gap-2">
-            <Icon name="barbell" className="mt-0.5 size-4 shrink-0 text-arc" /> Ganar músculo y fuerza con progresión real.
-          </li>
-          <li className="flex gap-2">
-            <Icon name="run" className="mt-0.5 size-4 shrink-0 text-arc" /> Correr 10 km con soltura.
-          </li>
-          <li className="flex gap-2">
-            <Icon name="moon" className="mt-0.5 size-4 shrink-0 text-arc" /> Dormir, comer y moverte como alguien que
-            entrena en serio.
-          </li>
-        </ul>
+    <>
+      <H tag="NUEVO USUARIO DETECTADO">Bienvenido, {name}. Esto eres hoy.</H>
+      <Lead>
+        <span className="font-bold text-ink">Rango E</span>, el más bajo: todo gris, sin brillo y con zonas selladas. Tienes del{" "}
+        {fmtDate(plan.startDate)} al {fmtDate(plan.endDate)} para cambiarlo.
+      </Lead>
+      <Stage>
+        <Phone s={shot("hoy-e", "Pantalla Hoy en rango E")} open={open} priority />
+      </Stage>
+    </>
+  );
+}
+
+const RANK_COPY: Record<RankId, string> = {
+  E: "Placa oxidada, sin color y un pitido seco. Estadísticas, títulos y temas sellados.",
+  D: "Se va el óxido, vuelven el color y la melodía. Habilidad: Segundo aliento.",
+  C: "Escudo con brillo y partículas por la pantalla. Habilidad: Día de caza (XP ×2 un día a la semana).",
+  B: "Escudo con alas y más luz en toda la app. Habilidad: Escudo (los días fallados restan la mitad).",
+  A: "Oro, alas y llamas; cada sonido con un grave debajo. Habilidad: Dominio (día perfecto +75 %).",
+  S: "Nadie lo ha visto todavía. Se desvela cuando llegues.",
+};
+
+function StepRanks({ open }: { open: Open }) {
+  const [rank, setRank] = useState<RankId>("B");
+  const info = RANKS.find((r) => r.id === rank)!;
+  const lc = rank.toLowerCase();
+  return (
+    <>
+      <H tag="RANGOS">Y esto es lo que te espera</H>
+      <div className="mt-3 grid grid-cols-6 gap-1" role="tablist" aria-label="Rango">
+        {RANKS.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            role="tab"
+            aria-selected={rank === r.id}
+            onClick={() => setRank(r.id)}
+            className={`h-10 font-display text-sm ${
+              rank === r.id ? "bg-arc text-void" : "border border-line text-dim"
+            } ${r.id === "S" && rank !== "S" ? "text-warn" : ""}`}
+          >
+            {r.id}
+          </button>
+        ))}
       </div>
-      <p className="mt-5 text-sm text-dim">
-        Cada cosa que hagas da experiencia. Con experiencia subes de nivel; con nivel y constancia, de rango: de{" "}
-        <span className="font-bold text-ink">E</span>, el más bajo, a <span className="font-bold text-warn">S</span>.
+      <p className="mt-2.5 text-sm leading-relaxed text-dim" aria-live="polite">
+        <span className="font-bold text-ink">
+          {info.title} · nivel {info.minLevel}.
+        </span>{" "}
+        {RANK_COPY[rank]}
       </p>
-      <p className="mt-3 text-sm text-faint">Son 2 minutos. Al final firmarás tu contrato con el Sistema.</p>
-    </section>
+      <Stage>
+        {rank === "S" ? (
+          <div className="grid w-full place-items-center border border-dashed border-line-bright">
+            <div className="flex flex-col items-center gap-3">
+              <RankEmblem rank="S" size={120} locked />
+              <span className="font-display text-3xl tracking-[0.3em] text-faint">???</span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Phone s={shot(`hoy-${lc}`, `Pantalla Hoy en rango ${rank}`)} open={open} half />
+            <Phone s={shot(`personaje-${lc}`, `Personaje en rango ${rank}`)} open={open} half />
+          </>
+        )}
+      </Stage>
+    </>
   );
 }
 
-const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-const RUN_LABEL: Record<string, string> = { suave: "Rodaje suave", calidad: "Carrera de calidad", larga: "Tirada larga" };
-
-function StepRoutine({ plan, dailies }: { plan: Plan; dailies: string[] }) {
-  const week = useMemo(
-    () =>
-      WEEKDAYS.map((label, i) => {
-        const wd = i + 1;
-        const s = plan.schedule[String(wd)] ?? {};
-        const gym = s.gym ? plan.sessions.find((x) => x.id === s.gym) : undefined;
-        let run: string | null = null;
-        if (s.run) {
-          const counts = new Map<string, number>();
-          for (const r of plan.runs) {
-            const d = new Date(`${r.date}T12:00:00Z`).getUTCDay() || 7;
-            if (d === wd && r.type !== "test") counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
-          }
-          const top = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-          run = RUN_LABEL[top ?? ""] ?? "Carrera";
-        }
-        return { label, gym: gym ? `${gym.name} · ${gym.durationMin} min` : null, run, rest: !!s.rest };
-      }),
-    [plan],
-  );
+function StepAscend({ open }: { open: Open }) {
   return (
-    <section>
-      <H tag="TU RUTINA">Una semana tipo</H>
-      <ul className="sys-panel mt-5 divide-y divide-line">
-        {week.map((d) => (
-          <li key={d.label} className="flex items-center gap-3 px-4 py-2.5">
-            <span className="w-20 shrink-0 text-sm text-faint">{d.label}</span>
-            <span className="flex min-w-0 flex-1 flex-col text-sm">
-              {d.gym && (
-                <span className="flex items-center gap-1.5">
-                  <Icon name="barbell" className="size-4 text-arc" />
-                  {d.gym}
-                </span>
-              )}
-              {d.run && (
-                <span className="flex items-center gap-1.5">
-                  <Icon name="run" className="size-4 text-ether" />
-                  {d.run}
-                </span>
-              )}
-              {d.rest && <span className="text-dim">Descanso y recuperación</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-faint">
-        El plan va por bloques: las cargas y repeticiones cambian, y algunas semanas son de descarga (menos volumen para
-        recuperar). La app te dice cada día qué toca.
-      </p>
-      <p className="mt-5 font-bold">Y todos los días</p>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {dailies.map((t) => (
-          <li key={t} className="border border-line bg-panel px-2.5 py-1 text-sm text-dim">
-            {t}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <H tag="ASCENSO">Cómo se sube de rango</H>
+      <Lead>
+        Cada 10 niveles se abre una <span className="font-bold text-ink">prueba de 7 días</span> con requisitos del plan:
+        días perfectos, récords, tiradas. Si la superas, asciendes y ganas la habilidad del rango. Si fallas, la repites.
+      </Lead>
+      <Stage>
+        <Phone s={shot("prueba", "Prueba de ascenso en curso")} open={open} />
+      </Stage>
+    </>
   );
 }
 
-function StepRules() {
+function StepToday({ open }: { open: Open }) {
   const pct = Math.round(STREAK_MIN_RATIO * 100);
-  const rules: Array<{ icon: IconName; title: string; body: string }> = [
-    { icon: "check", title: "Misiones", body: "Marca cada misión al hacerla. Todas dan XP; si haces todas, el día es perfecto y ganas +50 %." },
-    {
-      icon: "flame",
-      title: "Racha",
-      body: `Un día cuenta si haces el entreno del día y al menos el ${pct} % de las misiones. La racha multiplica tu XP (hasta ×1,5 a los 30 días). Si un día no cuenta, pierdes XP y la racha vuelve a cero.`,
-    },
-    { icon: "moon", title: "El día cierra a las 4:00", body: "Lo que hagas de madrugada cuenta para el día anterior." },
-    {
-      icon: "snow",
-      title: "Enfermo o lesionado",
-      body: `Tienes ${FREEZERS_PER_MONTH} congeladores al mes: el día no cuenta pero la racha se salva. Entrenar lesionado no da puntos: da semanas perdidas.`,
-    },
-    { icon: "spark", title: "Rangos", body: "Al llegar al nivel de un rango se abre una prueba de 7 días. Si la superas, asciendes y desbloqueas una habilidad." },
-    { icon: "barbell", title: "Sin trampas", body: "Series o kilómetros de más no dan XP extra. Lo que manda es la progresión del plan." },
-  ];
   return (
-    <section>
-      <H tag="REGLAS">Cómo se juega</H>
-      <ul className="mt-5 flex flex-col gap-2">
-        {rules.map((r) => (
-          <li key={r.title} className="sys-panel flex gap-3 px-4 py-3">
-            <Icon name={r.icon} className="mt-0.5 size-5 shrink-0 text-arc" />
-            <span>
-              <span className="block font-bold">{r.title}</span>
-              <span className="block text-sm text-dim">{r.body}</span>
-            </span>
-          </li>
-        ))}
+    <>
+      <H tag="HOY">Tus misiones del día</H>
+      <ul className="mt-2 flex flex-col gap-1 text-sm leading-snug text-dim">
+        <li>
+          <span className="text-ink">Racha:</span> entreno y el {pct} % de las misiones. Multiplica tu XP hasta ×1,5.
+        </li>
+        <li>
+          <span className="text-ink">Día perfecto:</span> todas, +50 % de XP. Fallar un día resta XP.
+        </li>
+        <li>
+          <span className="text-ink">El día cierra a las 4:00.</span> ¿Enfermo o lesionado? {FREEZERS_PER_MONTH} congeladores al
+          mes.
+        </li>
       </ul>
-    </section>
+      <Stage>
+        <Phone s={shot("hoy-c", "Pantalla Hoy")} open={open} />
+      </Stage>
+    </>
   );
 }
 
-function StepScreens() {
-  const screens: Array<{ icon: IconName; title: string; body: string }> = [
-    {
-      icon: "today",
-      title: "Hoy",
-      body: "Tus misiones del día. Toca una para marcarla; el entreno abre el registro serie a serie con temporizador de descanso. También verás la mazmorra de la semana y tu puesto.",
-    },
-    { icon: "calendar", title: "Semana", body: "El calendario: qué hiciste cada día y qué toca los próximos." },
-    { icon: "trophy", title: "Ranking", body: "La temporada contra 29 cazadores y 5 clanes. Solo una temporada perfecta llega al nº 1." },
-    { icon: "chart", title: "Progreso", body: "Gráficas de tus pesos y récords por ejercicio, y de tu ritmo corriendo." },
-    { icon: "user", title: "Personaje", body: "Tu rango, tu poder, estadísticas, habilidades, títulos, temas e insignias." },
-    { icon: "settings", title: "Ajustes", body: "Misiones fijas, sonido y vibración, recordatorio de la noche y tu cuenta. Desde aquí puedes volver a ver esta introducción." },
-  ];
+function StepWorkout({ open }: { open: Open }) {
   return (
-    <section>
-      <H tag="INTERFAZ">Las pantallas</H>
-      <p className="mt-3 text-sm text-dim">Están en la barra de abajo.</p>
-      <ul className="mt-4 flex flex-col gap-2">
-        {screens.map((s) => (
-          <li key={s.title} className="flex gap-3 border border-line bg-panel/70 px-4 py-3">
-            <Icon name={s.icon} className="mt-0.5 size-6 shrink-0 text-arc" />
-            <span>
-              <span className="block font-bold">{s.title}</span>
-              <span className="block text-sm text-dim">{s.body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <H tag="ENTRENO">Serie a serie</H>
+      <Lead>
+        Con el peso de la última vez y cuándo subir, temporizador de descanso y aviso de récord. Las series de más no dan
+        XP: manda el plan.
+      </Lead>
+      <Stage>
+        <Phone s={shot("entreno", "Registro de un entreno")} open={open} />
+      </Stage>
+    </>
+  );
+}
+
+function StepSeason({ open }: { open: Open }) {
+  return (
+    <>
+      <H tag="TEMPORADA">No estás solo</H>
+      <Lead>
+        29 cazadores y 5 clanes compiten contigo hasta el 24 de junio, y cada semana hay una mazmorra con +150 XP. El nº 1
+        solo se alcanza con una temporada perfecta.
+      </Lead>
+      <Stage>
+        <Phone s={shot("ranking", "Clasificación de la temporada")} open={open} />
+      </Stage>
+    </>
+  );
+}
+
+function StepProgress({ open }: { open: Open }) {
+  return (
+    <>
+      <H tag="SEGUIMIENTO">Tu semana y tu evolución</H>
+      <Lead>
+        <span className="text-ink">Semana:</span> qué toca cada día y qué hiciste. <span className="text-ink">Progreso:</span>{" "}
+        tus pesos, récords y ritmo corriendo. Toca una captura para verla en grande.
+      </Lead>
+      <Stage>
+        <Phone s={shot("semana", "Calendario de la semana")} open={open} half />
+        <Phone s={shot("progreso", "Gráficas de progreso")} open={open} half />
+      </Stage>
+    </>
   );
 }
 
