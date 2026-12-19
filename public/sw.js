@@ -3,7 +3,7 @@
  * - Navegaciones: red primero con 3 s de margen; sin red, la copia guardada.
  * - Supabase y otros orígenes: no se tocan (la cola offline vive en IndexedDB).
  */
-const VERSION = "v9";
+const VERSION = "v10";
 const STATIC_CACHE = `ascenso-static-${VERSION}`;
 const PAGES_CACHE = `ascenso-pages-${VERSION}`;
 const PRECACHE = ["/", "/semana", "/progreso", "/entreno", "/personaje", "/ranking", "/ajustes", "/offline", "/manifest.webmanifest", "/icons/192", "/icons/512",

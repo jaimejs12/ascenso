@@ -10,6 +10,8 @@ import { EventCard, RankingCard } from "@/components/ranking/TodayCards";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
 import { MoveSheet } from "@/components/missions/MoveSheet";
+import { BodySheet } from "@/components/body/BodySheet";
+import { bodyEntries, reviewDue } from "@/lib/body/body";
 import { Icon } from "@/components/ui/Icon";
 import { STREAK_MIN_RATIO } from "@/lib/game/config";
 import { missionStreak } from "@/lib/game/streaks";
@@ -26,6 +28,9 @@ export function TodayScreen() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [confirmSick, setConfirmSick] = useState(false);
   const [moveFrom, setMoveFrom] = useState<DayKey | null>(null);
+  const [bodyOpen, setBodyOpen] = useState(false);
+  const completions = useStore((s) => s.completions);
+  const review = useMemo(() => (game ? reviewDue(game.today.day, bodyEntries(completions)) : null), [game, completions]);
   const shownRank = useDisplayRank(game?.rank ?? "E");
 
   const today = game?.today.day;
@@ -109,6 +114,25 @@ export function TodayScreen() {
             </button>
           )}
         {moveFrom && <MoveSheet from={moveFrom} today={today} onClose={() => setMoveFrom(null)} />}
+
+        {review && (
+          <button
+            type="button"
+            onClick={() => setBodyOpen(true)}
+            className="sys-panel mt-4 flex w-full items-center gap-3 p-4 text-left active:scale-[0.99]"
+          >
+            <Icon name="chart" className="size-6 shrink-0 text-arc" />
+            <span className="flex-1">
+              <span className="sys-tag block">[SISTEMA] REVISIÓN DEL MES</span>
+              <span className="mt-1 block font-bold">Peso y medidas</span>
+              <span className="block text-sm text-dim">
+                Toca hoy{review !== today ? ` (desde el ${formatDayEs(review)})` : ""}. Por la mañana, en ayunas. 5 minutos.
+              </span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
+        {bodyOpen && <BodySheet day={today} today={today} onClose={() => setBodyOpen(false)} />}
 
         {canRescueYesterday && (
           <div className="sys-panel mt-4 p-4">

@@ -247,3 +247,16 @@ Desde Hoy o Semana puedes mover el entreno de gimnasio o la carrera de un día a
 - Avisos (no bloquean): dos días de pierna seguidos, pierna el día antes de la tirada larga o de una carrera exigente, semana sin ningún descanso.
 
 Se guarda como hecho en `completions`: día = origen, clave `__move:<gym|run>:<destino>` (`src/lib/plan/moves.ts`). El plan efectivo (`plan.moved`) se recalcula a partir de esos hechos, también en el recordatorio nocturno.
+
+## Cuerpo (revisión mensual)
+
+Una revisión al mes, sin XP: peso, % grasa y masa muscular de la báscula (BIA) y perímetros (brazo relajado y contraído, pecho, cintura, cadera, muslo, cuello). Se guarda en `completions` con la clave `__body` (`src/lib/body/body.ts`). Las 3 medidas del Excel (ago, sep y dic 2026) vienen incluidas.
+
+- **Días de revisión:** 3 ene, 7 feb, 14 mar, 18 abr, 23 may y 27 jun. Ese día y los 6 siguientes, Hoy muestra la tarjeta «Revisión del mes» hasta que la apuntes; la noche antes llega un aviso.
+- **Gráficas:** un punto por mes (la última medida del mes) sobre la banda del plan entre el objetivo realista y el exigente (`objetivos_6_meses.md`).
+- **Color de cada medida:** verde si está dentro o por delante del objetivo de ese mes (en cintura y % grasa, si no lo supera).
+- **Consejo** con las dos últimas revisiones, ritmo normalizado a 30 días (objetivo +1,1–1,6 kg/mes):
+  - peso < +0,8 kg/mes → +200–300 kcal;
+  - cintura > +1 cm/mes sin que suban brazo, pecho ni muslo → −150 kcal y revisar el RIR;
+  - peso > +2 kg/mes pasado el primer mes y la cintura sube → −150 kcal;
+  - cintura > 76 cm → alarma: −150–200 kcal.

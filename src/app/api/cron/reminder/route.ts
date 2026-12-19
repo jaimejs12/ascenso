@@ -3,7 +3,7 @@ import { withDefaultHabits } from "@/lib/game/defaults";
 import { computeGame, indexCompletions } from "@/lib/game/engine";
 import { DEFAULT_PLAN, parsePlan, type Plan } from "@/lib/plan";
 import { movesFrom, withMoves } from "@/lib/plan/moves";
-import { buildReminder } from "@/lib/push/reminder";
+import { buildBodyReminder, buildReminder } from "@/lib/push/reminder";
 import { pushConfigured, sendPush, type StoredSubscription } from "@/lib/push/server";
 import { completionFromRow, habitFromRow } from "@/lib/store/mappers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -52,13 +52,21 @@ export async function GET(request: NextRequest) {
       start: start <= today ? start : today,
       today,
     });
-    const msg = buildReminder(game);
-    if (!msg) {
+    const msgs = [buildReminder(game), buildBodyReminder(today)].filter((m) => m !== null);
+    if (msgs.length === 0) {
       results.push({ user: userId.slice(0, 8), sent: 0, skipped: "día cumplido" });
       continue;
     }
-    const { sent, gone } = await sendPush(list, msg);
-    if (gone.length > 0) await sb.from("push_subscriptions").delete().in("endpoint", gone);
+    let sent = 0;
+    let active = list;
+    for (const msg of msgs) {
+      const r = await sendPush(active, msg);
+      sent += r.sent;
+      if (r.gone.length > 0) {
+        await sb.from("push_subscriptions").delete().in("endpoint", r.gone);
+        active = active.filter((s) => !r.gone.includes(s.endpoint));
+      }
+    }
     results.push({ user: userId.slice(0, 8), sent });
   }
   return NextResponse.json({ day: today, results });

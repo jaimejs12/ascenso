@@ -10,6 +10,7 @@ import { EVENT_XP } from "@/lib/game/events";
 import { standings } from "@/lib/game/rivals";
 import { rememberPosition } from "@/lib/rank/position-memory";
 import { moveKey, type Move, type MoveKind } from "@/lib/plan/moves";
+import { BODY_KEY, type BodyValues } from "@/lib/body/body";
 import { asDayKey, formatDayEs, madridDay, type DayKey } from "@/lib/time/madrid";
 import { cachedRecordHits } from "@/lib/training/logic";
 import { getLogs } from "@/lib/training/store";
@@ -146,4 +147,16 @@ export async function undoMove(m: Move): Promise<void> {
   await setCompletion(m.from, moveKey(m.kind, m.to), false);
   playFx("undo");
   pushNotice({ tone: "arc", title: "Cambio deshecho", body: "Vuelve el plan original de esos días." });
+}
+
+/** Guarda (o reemplaza) la revisión corporal de un día. Sin XP. */
+export async function saveBody(day: DayKey, body: BodyValues): Promise<void> {
+  await setCompletion(day, BODY_KEY, true, { body });
+  playFx("complete");
+  pushNotice({ tone: "ok", title: "Revisión guardada", body: `Medidas del ${formatDayEs(day)} registradas.` }, 3000);
+}
+
+export async function deleteBody(day: DayKey): Promise<void> {
+  await setCompletion(day, BODY_KEY, false, null);
+  playFx("undo");
 }

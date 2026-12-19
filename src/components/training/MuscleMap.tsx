@@ -49,8 +49,8 @@ export function MuscleMap({ from, to }: { from: DayKey; to: DayKey }) {
   const sets = useLogs((s) => s.sets);
   const ready = useLogs((s) => s.ready);
   const volume = useMemo(() => muscleVolume(sets, from, to), [sets, from, to]);
-  const [side, setSide] = useState<"front" | "back">("front");
   const [selected, setSelected] = useState<MuscleId | null>(null);
+  const [open, setOpen] = useState(false);
 
   const byId = new Map(volume.map((v) => [v.id, v]));
   const worked = volume.filter((v) => v.sets > 0).sort((a, b) => b.sets - a.sets);
@@ -68,31 +68,19 @@ export function MuscleMap({ from, to }: { from: DayKey; to: DayKey }) {
         <span className="text-xs text-faint">series efectivas</span>
       </div>
 
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="muscle-stage" data-side={side}>
-          <div className="muscle-sway">
-            <div className="muscle-flip">
-              <Body parts={FRONT} byId={byId} selected={selected} onPick={toggle} face="front" />
-              <Body parts={BACK} byId={byId} selected={selected} onPick={toggle} face="back" />
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5 pt-1" role="group" aria-label="Vista del cuerpo">
-          {(["front", "back"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={side === s}
-              onClick={() => setSide(s)}
-              className={`h-9 px-3 font-display text-[10px] tracking-[0.12em] ${
-                side === s ? "bg-arc text-void" : "border border-line text-dim"
-              }`}
-            >
-              {s === "front" ? "FRENTE" : "ESPALDA"}
-            </button>
-          ))}
-          <Legend />
-        </div>
+      <div className="mt-3 flex items-end justify-center gap-5">
+        {(
+          [
+            ["front", FRONT, "FRENTE"],
+            ["back", BACK, "ESPALDA"],
+          ] as const
+        ).map(([face, parts, label]) => (
+          <figure key={face} className="flex w-[84px] flex-col items-center">
+            <Body parts={parts} byId={byId} selected={selected} onPick={toggle} face={face} />
+            <figcaption className="mt-1 font-display text-[9px] tracking-[0.14em] text-faint">{label}</figcaption>
+          </figure>
+        ))}
+        <Legend />
       </div>
 
       <p className="mt-2 min-h-10 text-sm" aria-live="polite">
@@ -115,20 +103,41 @@ export function MuscleMap({ from, to }: { from: DayKey; to: DayKey }) {
         )}
       </p>
 
-      {worked.length > 0 && (
-        <ol className="mt-2 flex flex-col gap-1.5">
-          {worked.map((v) => (
-            <Row key={v.id} v={v} active={selected === v.id} onPick={() => toggle(v.id)} />
-          ))}
-        </ol>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="musculos-puntuacion"
+        onClick={() => setOpen((o) => !o)}
+        className="mt-2 flex w-full items-center justify-between border-t border-line pt-3 text-left text-sm text-dim"
+      >
+        <span>
+          Puntuación por músculo
+          {worked.length > 0 && <span className="text-faint"> · {worked.length} trabajados</span>}
+        </span>
+        <span aria-hidden="true" className={`text-faint transition-transform ${open ? "rotate-90" : ""}`}>
+          ›
+        </span>
+      </button>
+
+      {open && (
+        <div id="musculos-puntuacion">
+          {worked.length > 0 && (
+            <ol className="mt-3 flex flex-col gap-1.5">
+              {worked.map((v) => (
+                <Row key={v.id} v={v} active={selected === v.id} onPick={() => toggle(v.id)} />
+              ))}
+            </ol>
+          )}
+          {idle.length > 0 && worked.length > 0 && (
+            <p className="mt-3 text-xs text-faint">Sin trabajar: {idle.map((v) => v.name.toLowerCase()).join(", ")}.</p>
+          )}
+          <p className="mt-3 text-xs text-faint">
+            Cada serie suma 1 al músculo principal y 0,5 a los que ayudan (press banca: 1 pecho, 0,5 tríceps y 0,5
+            hombro anterior). Para crecer se recomiendan {WEEKLY_TARGET.min}–{WEEKLY_TARGET.max} series por músculo a la
+            semana.
+          </p>
+        </div>
       )}
-      {idle.length > 0 && worked.length > 0 && (
-        <p className="mt-3 text-xs text-faint">Sin trabajar: {idle.map((v) => v.name.toLowerCase()).join(", ")}.</p>
-      )}
-      <p className="mt-3 text-xs text-faint">
-        Cada serie suma 1 al músculo principal y 0,5 a los que ayudan (press banca: 1 pecho, 0,5 tríceps y 0,5 hombro
-        anterior). Para crecer se recomiendan {WEEKLY_TARGET.min}–{WEEKLY_TARGET.max} series por músculo a la semana.
-      </p>
     </section>
   );
 }
@@ -174,7 +183,7 @@ function Body({
   return (
     <svg
       viewBox="0 0 200 400"
-      className={`muscle-face muscle-${face}`}
+      className="muscle-body"
       role="img"
       aria-label={face === "front" ? "Cuerpo de frente" : "Cuerpo de espalda"}
     >

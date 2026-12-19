@@ -8,6 +8,20 @@ export const completionValueSchema = z
     count: z.number().int().nonnegative().optional(),
     bedtime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     hoursSlept: z.number().min(0).max(24).optional(),
+    body: z
+      .object({
+        weight: z.number().min(20).max(300).optional(),
+        fat: z.number().min(1).max(70).optional(),
+        muscle: z.number().min(5).max(150).optional(),
+        arm: z.number().min(10).max(80).optional(),
+        armFlexed: z.number().min(10).max(80).optional(),
+        chest: z.number().min(40).max(200).optional(),
+        waist: z.number().min(40).max(200).optional(),
+        hip: z.number().min(40).max(200).optional(),
+        thigh: z.number().min(20).max(120).optional(),
+        neck: z.number().min(20).max(80).optional(),
+      })
+      .optional(),
   })
   .nullable();
 

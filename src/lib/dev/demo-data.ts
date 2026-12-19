@@ -3,6 +3,7 @@
  * Nunca tocan Supabase: se escriben solo en el IndexedDB del navegador.
  * Generación determinista (misma semilla → mismos datos).
  */
+import { BODY_KEY, FINAL_MONTH, REVIEW_DAYS, TARGETS, type BodyValues } from "@/lib/body/body";
 import { buildMissions } from "@/lib/game/missions";
 import { computeGame, indexCompletions, type RecordHit } from "@/lib/game/engine";
 import { CHECKIN_KEY, HUNT_KEY, TRIAL_KEY, type Completion, type Habit } from "@/lib/game/types";
@@ -132,6 +133,25 @@ export function generateDemo(plan: Plan, habits: readonly Habit[], sc: Scenario,
         });
       }
     }
+  }
+  // Revisiones mensuales: sigue la tabla realista (más o menos según el cumplimiento) con algo de ruido.
+  for (const day of REVIEW_DAYS) {
+    if (day >= today || day < start) continue;
+    const goal = TARGETS[day.slice(0, 7)] ?? TARGETS[FINAL_MONTH];
+    const base = TARGETS["2026-12"];
+    const k = 0.6 + 0.5 * sc.compliance;
+    const body: BodyValues = {};
+    for (const f of ["weight", "fat", "muscle", "arm", "chest", "waist", "thigh"] as const) {
+      const g = goal[f];
+      const b = base[f];
+      if (!g || !b) continue;
+      const v = b[0] + (g[0] - b[0]) * k + (rand() - 0.5) * (f === "weight" ? 0.6 : 0.4);
+      body[f] = Math.round(v * 10) / 10;
+    }
+    body.armFlexed = Math.round((body.arm! + 2.6) * 10) / 10;
+    body.hip = Math.round((81 + (body.weight! - 63) * 0.4) * 10) / 10;
+    body.neck = 35;
+    completions.push({ day, key: BODY_KEY, done: true, value: { body }, updatedAt: stamp(day) });
   }
   const withRanks = playRanks(plan, habits, start, today, completions, recordHits(sets, plan));
   return { startDay: start, today, completions: withRanks, sets, runs };

@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store/game-store";
 import { formatDayEs, type DayKey } from "@/lib/time/madrid";
 import { e1rm, exerciseHistory, fmtKg, formatDuration, formatPace, runsWithPace } from "@/lib/training/logic";
 import { useLogs } from "@/lib/training/store";
+import { BodySection } from "@/components/body/BodySection";
 import { LineChart } from "./LineChart";
 
 const short = (d: DayKey) => formatDayEs(d).replace(/^\S+\s/, "");
@@ -36,6 +37,8 @@ export function ProgressScreen() {
         <p className="sys-tag mt-8 animate-pulse">[SISTEMA] Cargando…</p>
       ) : (
         <>
+          <BodySection />
+
           <section className="mt-8" aria-labelledby="fuerza">
             <h2 id="fuerza" className="font-display text-base">
               Fuerza
