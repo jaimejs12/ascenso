@@ -854,3 +854,62 @@ html[data-rank="S"] .levelup-panel { animation: rise 420ms both, shake 500ms 120
   box-shadow: 0 0 6px 1px var(--color-arc);
   animation: ember var(--d) linear var(--delay) infinite;
 }
+
+/* ---------- Introducción y contrato ---------- */
+.intro-overlay {
+  animation: intro-in 0.35s ease-out;
+}
+.intro-step {
+  animation: intro-step 0.3s ease-out;
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.contract-paper {
+  background-image: repeating-linear-gradient(0deg, transparent 0 23px, rgb(var(--glow-rgb) / 0.04) 23px 24px);
+}
+.fp-pad {
+  -webkit-touch-callout: none;
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+.fp-pad[data-state="idle"] {
+  animation: fp-breathe 2.4s ease-in-out infinite;
+}
+.fp-pad[data-state="scanning"] {
+  border-color: var(--color-arc);
+  box-shadow: 0 0 calc(28px * var(--glow-k)) rgb(var(--glow-rgb) / calc(0.45 * var(--glow-k)));
+}
+.fp-pad[data-state="signed"] {
+  border-color: var(--color-ok);
+  box-shadow: 0 0 30px rgb(63 224 181 / 0.35);
+}
+.fp-scan {
+  stroke: var(--color-ether);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 0 3px var(--color-ether));
+}
+.fp-glow {
+  filter: drop-shadow(0 0 3px rgb(63 224 181 / 0.7));
+}
+@keyframes fp-breathe {
+  50% {
+    box-shadow: 0 0 calc(18px * var(--glow-k)) rgb(var(--glow-rgb) / calc(0.3 * var(--glow-k)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay,
+  .intro-step,
+  .fp-pad[data-state="idle"] {
+    animation: none;
+  }
+}

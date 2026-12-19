@@ -10,6 +10,8 @@ import { AscensionWatcher } from "@/components/rank/AscensionWatcher";
 import { RankingWatcher } from "@/components/ranking/RankingWatcher";
 import { DemoBadge } from "@/components/dev/DemoBadge";
 import { Icon } from "@/components/ui/Icon";
+import { Onboarding } from "@/components/onboarding/Onboarding";
+import { loadContract, openIntro } from "@/lib/onboarding";
 import { initStore, useStore } from "@/lib/store/game-store";
 
 /** Carga los datos (locales primero), muestra el estado de sincronización y la navegación. */
@@ -22,6 +24,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void initStore();
   }, []);
+
+  // Primera vez en este dispositivo: introducción y contrato.
+  useEffect(() => {
+    if (status === "ready" && !loadContract()) openIntro("first");
+  }, [status]);
 
   return (
     <div className="mx-auto min-h-dvh max-w-lg px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]">
@@ -55,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {status === "ready" && <DemoBadge />}
       <SystemLayer />
       <BottomNav />
+      {status === "ready" && <Onboarding />}
     </div>
   );
 }

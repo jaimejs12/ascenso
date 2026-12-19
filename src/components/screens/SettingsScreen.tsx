@@ -7,6 +7,7 @@ import { STAT_KEYS, type StatKey } from "@/lib/game/config";
 import type { Habit, HabitInput } from "@/lib/game/types";
 import { DemoLab } from "@/components/dev/DemoLab";
 import { NotificationsSection } from "@/components/settings/NotificationsSection";
+import { openIntro } from "@/lib/onboarding";
 import { saveHabits, signOut, useStore } from "@/lib/store/game-store";
 import { addDays, madridDay } from "@/lib/time/madrid";
 
@@ -220,6 +221,19 @@ export function SettingsScreen() {
       </div>
 
       <NotificationsSection />
+
+      <h2 className="mt-10 font-display text-base">Introducción</h2>
+      <button
+        type="button"
+        onClick={() => openIntro("replay")}
+        className="sys-panel mt-3 flex w-full items-center justify-between px-4 py-4 text-left"
+      >
+        <span>
+          <span className="block">Ver la introducción y el contrato</span>
+          <span className="block text-sm text-faint">Tu rutina, las reglas y qué hay en cada pantalla</span>
+        </span>
+        <span aria-hidden="true" className="text-faint">›</span>
+      </button>
 
       <DemoLab />
 
