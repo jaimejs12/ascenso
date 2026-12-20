@@ -8,6 +8,7 @@ export const completionValueSchema = z
     count: z.number().int().nonnegative().optional(),
     bedtime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     hoursSlept: z.number().min(0).max(24).optional(),
+    avatar: z.string().max(40).nullable().optional(),
     body: z
       .object({
         weight: z.number().min(20).max(300).optional(),

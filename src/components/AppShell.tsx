@@ -7,6 +7,7 @@ import { RestTimerBar } from "@/components/training/RestTimerBar";
 import { ThemeApplier } from "@/components/character/ThemeApplier";
 import { ThemeFx } from "@/components/character/ThemeFx";
 import { AscensionWatcher } from "@/components/rank/AscensionWatcher";
+import { PanelWatcherHost } from "@/components/panels/Panels";
 import { RankingWatcher } from "@/components/ranking/RankingWatcher";
 import { DemoBadge } from "@/components/dev/DemoBadge";
 import { Icon } from "@/components/ui/Icon";
@@ -58,6 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {status === "ready" && <RestTimerBar />}
       {status === "ready" && <ThemeApplier />}
       {status === "ready" && <AscensionWatcher />}
+      {status === "ready" && <PanelWatcherHost />}
       {status === "ready" && <RankingWatcher />}
       {status === "ready" && <DemoBadge />}
       <SystemLayer />

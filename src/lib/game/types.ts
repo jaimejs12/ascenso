@@ -52,6 +52,8 @@ export interface CompletionValue {
   /** Hora a la que te acostaste anoche, "HH:MM" (Madrid). */
   bedtime?: string;
   hoursSlept?: number;
+  /** Panel elegido como foto de perfil (clave "__avatar"); null = ninguno. */
+  avatar?: string | null;
   /** Revisión corporal mensual (clave "__body"). */
   body?: Partial<Record<"weight" | "fat" | "muscle" | "arm" | "armFlexed" | "chest" | "waist" | "hip" | "thigh" | "neck", number>>;
 }

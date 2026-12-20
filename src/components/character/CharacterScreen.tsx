@@ -36,6 +36,7 @@ import { addDays } from "@/lib/time/madrid";
 import { recordDays } from "@/lib/training/logic";
 import { useLogs } from "@/lib/training/store";
 import { StatRadar } from "./StatRadar";
+import { Collection } from "@/components/panels/Panels";
 
 export function CharacterScreen() {
   const game = useGame();
@@ -96,6 +97,8 @@ export function CharacterScreen() {
           <p className="mt-2 text-xs text-faint">Estadísticas × rango. Cada rango multiplica tu poder por 3.</p>
         </section>
       )}
+
+      <Collection game={game} />
 
       <section className="mt-8" aria-labelledby="habilidades">
         <h2 id="habilidades" className="font-display text-base">

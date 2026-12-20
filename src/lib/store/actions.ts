@@ -11,6 +11,7 @@ import { standings } from "@/lib/game/rivals";
 import { rememberPosition } from "@/lib/rank/position-memory";
 import { moveKey, type Move, type MoveKind } from "@/lib/plan/moves";
 import { BODY_KEY, type BodyValues } from "@/lib/body/body";
+import { AVATAR_KEY } from "@/lib/game/panels";
 import { asDayKey, formatDayEs, madridDay, type DayKey } from "@/lib/time/madrid";
 import { cachedRecordHits } from "@/lib/training/logic";
 import { getLogs } from "@/lib/training/store";
@@ -159,4 +160,10 @@ export async function saveBody(day: DayKey, body: BodyValues): Promise<void> {
 export async function deleteBody(day: DayKey): Promise<void> {
   await setCompletion(day, BODY_KEY, false, null);
   playFx("undo");
+}
+
+/** Usa un panel como foto de perfil (null = volver al emblema). */
+export async function setAvatar(day: DayKey, panelId: string | null): Promise<void> {
+  await setCompletion(day, AVATAR_KEY, true, { avatar: panelId });
+  playFx(panelId ? "complete" : "undo");
 }

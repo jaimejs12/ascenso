@@ -7,6 +7,7 @@ import { useDisplayRank } from "@/lib/rank/display";
 import { VOICE } from "@/lib/rank/voice";
 import { AscensionPanel, HuntCard } from "@/components/rank/AscensionPanel";
 import { EventCard, RankingCard } from "@/components/ranking/TodayCards";
+import { BannerCard } from "@/components/panels/Panels";
 import { MissionCard } from "@/components/missions/MissionCard";
 import { MissionSheet } from "@/components/missions/MissionSheet";
 import { MoveSheet } from "@/components/missions/MoveSheet";
@@ -61,6 +62,7 @@ export function TodayScreen() {
       </p>
       <AscensionPanel game={game} />
       <HuntCard game={game} />
+      <BannerCard game={game} />
       <EventCard game={game} />
       <RankingCard game={game} />
 

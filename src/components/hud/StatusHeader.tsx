@@ -6,6 +6,8 @@ import { nextStreakTier, remainingTodayXp, type GameState } from "@/lib/game/eng
 import { daysToNextRank } from "@/lib/game/ascension";
 import { activeTitle } from "@/lib/game/unlocks";
 import { RankEmblem } from "@/components/rank/RankEmblem";
+import { PanelAvatar } from "@/components/panels/Panels";
+import { useAvatar } from "@/lib/game/use-panels";
 import { powerFor } from "@/lib/game/power";
 import { startVision, useDisplayRank } from "@/lib/rank/display";
 import { usePower } from "@/lib/rank/use-power";
@@ -58,6 +60,7 @@ export function StatusHeader({ game }: { game: GameState }) {
   }
 
   const tier = nextStreakTier(game.streak);
+  const avatar = useAvatar(game);
 
   return (
     <>
@@ -67,7 +70,14 @@ export function StatusHeader({ game }: { game: GameState }) {
       <div className="sys-panel px-4 pb-3.5 pt-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <RankEmblem rank={shownRank} size={EMBLEM_SIZE[shownRank]} className="shrink-0" />
+            {avatar ? (
+              <span className="relative shrink-0">
+                <PanelAvatar p={avatar} size={54} className="header-avatar" />
+                <RankEmblem rank={shownRank} size={24} className="absolute -bottom-2 -right-2.5" />
+              </span>
+            ) : (
+              <RankEmblem rank={shownRank} size={EMBLEM_SIZE[shownRank]} className="shrink-0" />
+            )}
             <div>
               <p className="sys-label">Nivel</p>
               <p className="num font-display text-[36px] leading-[0.9] text-ink">{game.level}</p>
