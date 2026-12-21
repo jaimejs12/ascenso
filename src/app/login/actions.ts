@@ -9,7 +9,7 @@ const emailSchema = z.string().trim().toLowerCase().email();
 export type RequestCodeResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Envía el código de acceso solo al email permitido (ALLOWED_EMAIL).
+ * Envía el enlace de acceso solo al email permitido (ALLOWED_EMAIL).
  * Al resto se le responde igual que si hubiera ido bien, para no revelar nada.
  */
 export async function requestCode(rawEmail: string): Promise<RequestCodeResult> {
@@ -41,9 +41,9 @@ export async function requestCode(rawEmail: string): Promise<RequestCodeResult> 
       };
     }
     if (error.code === "over_request_rate_limit") {
-      return { ok: false, error: "Has pedido varios códigos seguidos. Espera 60 segundos y vuelve a probar." };
+      return { ok: false, error: "Has pedido varios enlaces seguidos. Espera 60 segundos y vuelve a probar." };
     }
-    return { ok: false, error: `No se pudo enviar el código (${error.code ?? error.status ?? "error"}).` };
+    return { ok: false, error: `No se pudo enviar el enlace (${error.code ?? error.status ?? "error"}).` };
   }
   return { ok: true };
 }

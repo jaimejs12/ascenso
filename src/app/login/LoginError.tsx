@@ -3,9 +3,9 @@
 import { useSearchParams } from "next/navigation";
 
 const MESSAGES: Record<string, string> = {
-  enlace: "El enlace no es válido o ha caducado. Pide un código nuevo.",
+  enlace: "El enlace no es válido o ha caducado. Pide uno nuevo.",
   "otro-navegador":
-    "Ese enlace hay que abrirlo en el mismo navegador donde pediste el código. Pide uno nuevo y usa el código de 6 dígitos del email.",
+    "Ese enlace hay que abrirlo en el mismo navegador donde lo pediste. Pide uno nuevo desde aquí y ábrelo en este móvil con Chrome.",
 };
 
 export function LoginError() {
